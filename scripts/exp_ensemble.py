@@ -22,7 +22,7 @@ from nna.data import ibm
 from nna.eval.protocol import DAY, Periods, evaluate, period_of, typology_recall
 from nna.models.simulate import simulate_stream
 from nna.pipeline import COMPONENTS, build_regions, fit_null, nested_scores
-from nna.scoring.combine import acat, bh, conformal_p
+from nna.scoring.combine import bh, conformal_p, fisher
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,9 +39,9 @@ def ensemble_calibrate(real: pl.DataFrame, ens: list[pl.DataFrame], comps: list[
         cal, held = np.vstack(pool[:-1]), pool[-1]
         k = cal.shape[1]
         pc = np.column_stack([conformal_p(cal[:, j], cal[:, j]) for j in range(k)])
-        t_cal = acat(pc)
+        t_cal = fisher(pc)
         def stat(X):
-            return acat(np.column_stack([conformal_p(cal[:, j], X[:, j]) for j in range(k)]))
+            return fisher(np.column_stack([conformal_p(cal[:, j], X[:, j]) for j in range(k)]))
         m = rday == dd
         T[m] = stat(Xr[m]); P[m] = conformal_p(t_cal, T[m])
         held_p.append(conformal_p(t_cal, stat(held)))

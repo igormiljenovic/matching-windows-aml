@@ -4,11 +4,13 @@
    against the scores of an unlabeled calibration period,
        p(s) = (1 + #{cal >= s}) / (n_cal + 1).
    The calibration traffic is mostly normal (~0.1% laundering), which only makes p conservative.
-2. Components are dependent (e.g. a chain contains its hops), so they are combined with the
-   Cauchy combination test (ACAT; Liu & Xie, JASA 2020), valid under arbitrary dependence
-   in the tail:  T = mean_k tan((0.5 - p_k) * pi), with p_k truncated at 0.99.
-3. T is calibrated conformally once more, and Benjamini-Hochberg on the resulting p-values
-   controls the false discovery rate of the alert set.
+2. Components are combined with Fisher's statistic T = sum_k -log p_k, which rewards the
+   co-occurrence of evidence from several mechanisms (novel counterparty, pass-through, chain,
+   fan). The components are dependent, so chi-square tables do not apply; instead
+3. T itself is calibrated conformally (against the calibration period or a null ensemble), which
+   makes the final p-values valid whatever the dependence between components, and
+   Benjamini-Hochberg on them controls the false discovery rate of the alert set.
+   The Cauchy combination (ACAT; Liu & Xie, JASA 2020) is kept for comparison.
 """
 from __future__ import annotations
 
@@ -37,6 +39,11 @@ def acat(pvals: np.ndarray, weights: np.ndarray | None = None) -> np.ndarray:
     return t @ w
 
 
+def fisher(pvals: np.ndarray) -> np.ndarray:
+    """Fisher combination statistic per row (larger = more anomalous)."""
+    return -np.log(np.clip(pvals, 1e-300, 1.0)).sum(axis=1)
+
+
 def bh(p: np.ndarray, q: float) -> np.ndarray:
     """Benjamini-Hochberg rejections at level q."""
     p = np.asarray(p)
@@ -50,7 +57,8 @@ def bh(p: np.ndarray, q: float) -> np.ndarray:
     return rej
 
 
-def combine(scores_cal: np.ndarray, scores_eval: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def combine(scores_cal: np.ndarray, scores_eval: np.ndarray, method: str = "fisher"
+            ) -> tuple[np.ndarray, np.ndarray]:
     """Return (combined anomaly score, conformal p-value) for eval rows.
 
     scores_*: (n, K) matrices of component scores (larger = more anomalous).
@@ -58,7 +66,8 @@ def combine(scores_cal: np.ndarray, scores_eval: np.ndarray) -> tuple[np.ndarray
     k = scores_cal.shape[1]
     p_cal = np.column_stack([conformal_p(scores_cal[:, j], scores_cal[:, j]) for j in range(k)])
     p_eval = np.column_stack([conformal_p(scores_cal[:, j], scores_eval[:, j]) for j in range(k)])
-    t_cal, t_eval = acat(p_cal), acat(p_eval)
+    stat = fisher if method == "fisher" else acat
+    t_cal, t_eval = stat(p_cal), stat(p_eval)
     return t_eval, conformal_p(t_cal, t_eval)
 
 

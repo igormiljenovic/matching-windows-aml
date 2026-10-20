@@ -22,6 +22,7 @@ VARIANTS = {
     "nested": COMPONENTS,
     "structure_only": ["cons", "chain", "fan_out", "fan_in"],
     "choice_only": ["s_choice"],
+    **{f"nested_wo_{c}": [x for x in COMPONENTS if x != c] for c in COMPONENTS},
 }
 
 
