@@ -18,6 +18,11 @@ SAMLD_USD = {"UK pounds": 1.24, "Euro": 1.06, "US dollar": 1.0, "Dirham": 0.272,
              "Pakistani rupee": 0.0039, "Swiss franc": 1.08, "Turkish lira": 0.044, "Yen": 0.0072}
 
 
+# Approximate 2025 USD rates for ISO codes used by Tide (BSD, BMD, BZD, BBD, XCD are pegs).
+ISO_USD = {"USD": 1.0, "EUR": 1.08, "GBP": 1.27, "CHF": 1.13, "JPY": 0.0066, "HKD": 0.128, "SGD": 0.74,
+           "AED": 0.272, "BSD": 1.0, "BMD": 1.0, "BZD": 0.5, "BBD": 0.5, "XCD": 0.37, "SCR": 0.072, "VUV": 0.0084}
+
+
 def finalize(df: pl.DataFrame, name: str, account_labels: pl.DataFrame | None = None) -> pl.DataFrame:
     """df needs: t (minutes, any origin), src_key, dst_key, amount_usd, fmt, label, pattern."""
     keys = pl.concat([df["src_key"].cast(pl.Utf8), df["dst_key"].cast(pl.Utf8)]).unique().sort()
@@ -75,13 +80,14 @@ def paysim() -> pl.DataFrame:
 def tide(variant: str) -> pl.DataFrame:
     raw = pl.read_csv(RAW / "tide" / f"generated_transactions_{variant}.csv", infer_schema_length=0)
     raw = raw.filter(pl.col("edge_type") == "transaction")
-    cur = raw["currency"].unique().to_list()
-    if cur != ["EUR"]:
-        raise ValueError(f"unexpected currencies {cur}")
+    missing = set(raw["currency"].unique()) - ISO_USD.keys()
+    if missing:
+        raise ValueError(f"no USD rate for {sorted(missing)}")
     df = raw.select(
-        _minutes(pl.col("timestamp").str.strptime(pl.Datetime, "%Y-%m-%d %H:%M:%S")).alias("t"),
+        # a minority of rows carry microseconds; the first 19 characters are always "%Y-%m-%d %H:%M:%S"
+        _minutes(pl.col("timestamp").str.slice(0, 19).str.strptime(pl.Datetime, "%Y-%m-%d %H:%M:%S")).alias("t"),
         pl.col("src").alias("src_key"), pl.col("dest").alias("dst_key"),
-        (pl.col("amount").cast(pl.Float64) * 1.08).alias("amount_usd"),
+        (pl.col("amount").cast(pl.Float64) * pl.col("currency").replace_strict(ISO_USD)).alias("amount_usd"),
         pl.col("transaction_type").alias("fmt"), (pl.col("is_fraudulent") == "True").cast(pl.Int8).alias("label"),
         pl.when(pl.col("is_fraudulent") == "True").then(pl.lit("FRAUD")).alias("pattern"),
     )

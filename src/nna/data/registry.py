@@ -29,15 +29,16 @@ class Spec:
     has_amount: bool = True
     role: str = "main"         # "main" or "control" (boundary controls, K1 not expected)
     synthetic: bool = True
+    heldout: bool = True       # labels may only be inspected in the final, frozen evaluation
 
 
 DATASETS: dict[str, Spec] = {
-    "HI-Small": Spec("ibm_HI-Small"),
-    "LI-Small": Spec("ibm_LI-Small"),
+    "HI-Small": Spec("ibm_HI-Small", heldout=False),
+    "LI-Small": Spec("ibm_LI-Small", heldout=False),
     "HI-Medium": Spec("ibm_HI-Medium"),
     "LI-Medium": Spec("ibm_LI-Medium"),
     "SAML-D": Spec("samld"),
-    "TransXion": Spec("transxion"),
+    "TransXion": Spec("transxion", heldout=False),
     "Tide-HI": Spec("tide_HI"),
     "Tide-LI": Spec("tide_LI"),
     "ETH-Phishing": Spec("eth_phishing", label_level="account", synthetic=False),
@@ -68,3 +69,9 @@ def account_labels(name: str) -> pl.DataFrame | None:
 
 def available() -> list[str]:
     return [n for n, s in DATASETS.items() if (PROCESSED / f"{s.file}.parquet").exists()]
+
+
+def guard_labels(name: str, final: bool) -> None:
+    """Refuse label-based evaluation of a held-out dataset outside the final frozen run."""
+    if DATASETS[name].heldout and not final:
+        raise PermissionError(f"{name} is held out (docs/PREREGISTRATION.md); pass --final only for the frozen run")

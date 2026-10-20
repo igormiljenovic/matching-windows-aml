@@ -10,7 +10,12 @@ for split in ${SPLITS:-HI-Small LI-Small}; do
   for kind in Trans.csv Patterns.txt accounts.csv; do
     f="${split}_${kind}"
     if [ -s "$ROOT/data/raw/ibm/$f" ]; then echo "skip $f"; continue; fi
-    "$KAGGLE" datasets download "$IBM" -f "$f" -p "$ROOT/data/raw/ibm" -q
+    # guard against silent network stalls: 30 min limit per attempt, 3 attempts (kaggle resumes partials)
+    for attempt in 1 2 3; do
+      timeout 1800 "$KAGGLE" datasets download "$IBM" -f "$f" -p "$ROOT/data/raw/ibm" -q && break
+      echo "retry $f ($attempt)"
+    done
+    [ -s "$ROOT/data/raw/ibm/$f" ] || { echo "FAILED $f"; exit 1; }
     # Kaggle may deliver single files zipped
     if [ -f "$ROOT/data/raw/ibm/$f.zip" ]; then
       (cd "$ROOT/data/raw/ibm" && python3 -m zipfile -e "$f.zip" . && rm "$f.zip")

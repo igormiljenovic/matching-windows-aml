@@ -13,7 +13,8 @@ from sklearn.ensemble import IsolationForest
 from nna.baselines.midas import midas
 from nna.data import registry
 from nna.eval.protocol import DAY, evaluate, evaluate_accounts, period_of, typology_recall
-from nna.pipeline import COMPONENTS, VARIANTS, add_rolling_combined, build_regions, fit_null, nested_scores
+from nna.pipeline import (COMPONENTS, REF_WINDOW_HOURS, VARIANTS, add_rolling_combined, build_regions, fit_null,
+                          nested_scores)
 from nna.scoring.combine import bh
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,14 +65,18 @@ def main() -> None:
     ap.add_argument("--dataset", "--split", dest="dataset", default="HI-Small", choices=list(registry.DATASETS))
     ap.add_argument("--regions", default="metis", choices=["metis", "leiden", "hash", "flat"])
     ap.add_argument("--k", type=int, default=64)
-    ap.add_argument("--window-hours", type=float, default=48)
+    ap.add_argument("--window-hours", type=float, default=None,
+                    help="window in hours (default 48; activity normalisation was rejected on development data)")
     ap.add_argument("--no-baselines", action="store_true")
+    ap.add_argument("--amount-null", default="fmt", choices=["fmt", "account"])
+    ap.add_argument("--final", action="store_true", help="frozen evaluation (allowed on held-out datasets)")
     args = ap.parse_args()
+    registry.guard_labels(args.dataset, args.final)
 
-    window = int(args.window_hours * 60)
     df, spec = registry.load(args.dataset)
     df = df.filter(pl.col("src") != pl.col("dst"))
     p = registry.periods_for(df)
+    window = int(args.window_hours * 60) if args.window_hours else int(REF_WINDOW_HOURS * 60)
     n_acc = int(max(df["src"].max(), df["dst"].max()) + 1)
     timings: dict[str, float] = {}
 
@@ -79,9 +84,9 @@ def main() -> None:
     region = build_regions(df, n_acc, p, args.regions, args.k)
     timings["regions"] = time.perf_counter() - t0
     fitted = fit_null(df, region, p)
-    d = nested_scores(df, region, n_acc, fitted, window=window, timings=timings)
-    for name, comps in VARIANTS.items():
-        d = add_rolling_combined(d, comps, name, p)
+    d = nested_scores(df, region, n_acc, fitted, window=window, timings=timings, amount_null=args.amount_null)
+    for name, (comps, method) in VARIANTS.items():
+        d = add_rolling_combined(d, comps, name, p, method)
 
     cols = COMPONENTS + ["s_local_novel", "s_global", "s_regional"] + list(VARIANTS)
     if not args.no_baselines:
@@ -94,13 +99,14 @@ def main() -> None:
         timings["iforest"] = time.perf_counter() - t0
         cols = ["midas_r", "iforest"] + cols
 
-    tag = f"{args.dataset}_{args.regions}{args.k if args.regions in ('metis', 'hash') else ''}_w{int(args.window_hours)}"
+    wtag = f"w{int(window / 60)}" + ("" if args.amount_null == "fmt" else "_acct")
+    tag = f"{args.dataset}_{args.regions}{args.k if args.regions in ('metis', 'hash') else ''}_{wtag}"
     out = ROOT / "results" / "exp_nested" / tag
     out.mkdir(parents=True, exist_ok=True)
     pl.Config.set_tbl_rows(100); pl.Config.set_tbl_cols(20); pl.Config.set_tbl_width_chars(220)
-    print(f"[{tag}] {p} alpha={fitted.alpha:.3f} | runtime (s):", {k: round(v, 1) for k, v in timings.items()})
+    print(f"[{tag}] {p} window={window / 60:.1f}h alpha={fitted.alpha:.3f} | runtime (s):", {k: round(v, 1) for k, v in timings.items()})
     report(d, cols, spec, args.dataset, p, out)
-    (out / "run.json").write_text(json.dumps({"args": vars(args), "periods": vars(p), "timings": timings,
+    (out / "run.json").write_text(json.dumps({"args": vars(args), "periods": vars(p), "window_min": window, "timings": timings,
                                               "n_transactions": d.height, "alpha": fitted.alpha}, indent=2))
     d.filter(period_of(pl.col("t"), p).is_in(["val", "test"])).select(
         "t", "src", "dst", "label", "pattern", "attempt", *cols, "nested_p", "chain_len", "on_cycle"

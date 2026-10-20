@@ -11,6 +11,12 @@
    makes the final p-values valid whatever the dependence between components, and
    Benjamini-Hochberg on them controls the false discovery rate of the alert set.
    The Cauchy combination (ACAT; Liu & Xie, JASA 2020) is kept for comparison.
+4. Omnibus (default): mechanisms are grouped into families (money flow: pass-through, chains;
+   novelty: fans, counterparty choice). The statistic is -log min(p_family_1, ..., p_all), where
+   each p is the conformal p-value of a Fisher statistic. This union-intersection test detects
+   both co-occurring evidence (IBM-style layering) and evidence confined to one family (e.g. flow
+   through intermediaries camouflaged as ordinary counterparties); it is calibrated conformally
+   once more, so the final p-values are valid.
 """
 from __future__ import annotations
 
@@ -57,21 +63,36 @@ def bh(p: np.ndarray, q: float) -> np.ndarray:
     return rej
 
 
-def combine(scores_cal: np.ndarray, scores_eval: np.ndarray, method: str = "fisher"
-            ) -> tuple[np.ndarray, np.ndarray]:
+def omnibus(p_cal: np.ndarray, p_eval: np.ndarray, families: list[list[int]]) -> tuple[np.ndarray, np.ndarray]:
+    """Omnibus statistic (larger = more anomalous) for calibration and evaluation rows."""
+    groups = [g for g in families if g] + [list(range(p_cal.shape[1]))]
+    pc, pe = [], []
+    for g in groups:
+        tc, te = fisher(p_cal[:, g]), fisher(p_eval[:, g])
+        pc.append(conformal_p(tc, tc)); pe.append(conformal_p(tc, te))
+    return -np.log(np.min(pc, axis=0)), -np.log(np.min(pe, axis=0))
+
+
+def combine(scores_cal: np.ndarray, scores_eval: np.ndarray, method: str = "omnibus",
+            families: list[list[int]] | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Return (combined anomaly score, conformal p-value) for eval rows.
 
     scores_*: (n, K) matrices of component scores (larger = more anomalous).
+    families: column indices per mechanism family (omnibus only; default: no families).
     """
     k = scores_cal.shape[1]
     p_cal = np.column_stack([conformal_p(scores_cal[:, j], scores_cal[:, j]) for j in range(k)])
     p_eval = np.column_stack([conformal_p(scores_cal[:, j], scores_eval[:, j]) for j in range(k)])
-    stat = fisher if method == "fisher" else acat
-    t_cal, t_eval = stat(p_cal), stat(p_eval)
+    if method == "omnibus":
+        t_cal, t_eval = omnibus(p_cal, p_eval, families or [])
+    else:
+        stat = fisher if method == "fisher" else acat
+        t_cal, t_eval = stat(p_cal), stat(p_eval)
     return t_eval, conformal_p(t_cal, t_eval)
 
 
-def rolling_combine(X: np.ndarray, day: np.ndarray, eval_days: list[int], cal_days: int = 3
+def rolling_combine(X: np.ndarray, day: np.ndarray, eval_days: list[int], cal_days: int = 3,
+                    method: str = "omnibus", families: list[list[int]] | None = None
                     ) -> tuple[np.ndarray, np.ndarray]:
     """Streaming variant of `combine`: rows of day D are calibrated on days [D - cal_days, D).
 
@@ -81,5 +102,5 @@ def rolling_combine(X: np.ndarray, day: np.ndarray, eval_days: list[int], cal_da
     for dd in eval_days:
         cal = X[(day >= dd - cal_days) & (day < dd)]
         ev = day == dd
-        score[ev], pval[ev] = combine(cal, X[ev])
+        score[ev], pval[ev] = combine(cal, X[ev], method, families)
     return score, pval
