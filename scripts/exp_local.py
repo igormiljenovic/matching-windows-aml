@@ -49,7 +49,7 @@ def main() -> None:
 
     mu, sigma = null_logamount_params(df, p)
     t0 = time.perf_counter()
-    s_out, s_in = pass_through_scores(t, src, dst, amt, mu, sigma, n_acc,
+    s_out, s_in, _ = pass_through_scores(t, src, dst, amt, mu, sigma, n_acc,
                                       window=int(args.window_hours * 60))
     timings["conservation"] = time.perf_counter() - t0
 

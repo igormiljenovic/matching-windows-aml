@@ -1,0 +1,76 @@
+"""Calibration and combination of per-scale scores into FDR-controlled alerts.
+
+1. Conformal p-values (Bates et al., Ann. Statist. 2023): each component score s is calibrated
+   against the scores of an unlabeled calibration period,
+       p(s) = (1 + #{cal >= s}) / (n_cal + 1).
+   The calibration traffic is mostly normal (~0.1% laundering), which only makes p conservative.
+2. Components are dependent (e.g. a chain contains its hops), so they are combined with the
+   Cauchy combination test (ACAT; Liu & Xie, JASA 2020), valid under arbitrary dependence
+   in the tail:  T = mean_k tan((0.5 - p_k) * pi), with p_k truncated at 0.99.
+3. T is calibrated conformally once more, and Benjamini-Hochberg on the resulting p-values
+   controls the false discovery rate of the alert set.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+
+def conformal_p(cal: np.ndarray, x: np.ndarray) -> np.ndarray:
+    """Conformal p-value with mid-p handling of ties.
+
+    Scores are often exactly tied (e.g. a large block of zeros when a test does not apply);
+    counting ties as half keeps such rows near p = 0.5 instead of p = 1.
+    """
+    cal = np.sort(np.asarray(cal, dtype=np.float64)); x = np.asarray(x, dtype=np.float64)
+    n_gt = len(cal) - np.searchsorted(cal, x, side="right")
+    n_eq = np.searchsorted(cal, x, side="right") - np.searchsorted(cal, x, side="left")
+    return (1.0 + n_gt + 0.5 * n_eq) / (len(cal) + 1.0)
+
+
+def acat(pvals: np.ndarray, weights: np.ndarray | None = None) -> np.ndarray:
+    """Cauchy combination statistic per row of an (n, K) p-value matrix (larger = more anomalous)."""
+    # truncation at 0.99: p-values near 1 carry no evidence but would contribute -> -inf
+    p = np.clip(pvals, 1e-300, 0.99)
+    w = np.full(p.shape[1], 1.0 / p.shape[1]) if weights is None else np.asarray(weights) / np.sum(weights)
+    # tan((0.5 - p) pi) = 1 / tan(p pi); use the asymptote for tiny p to avoid overflow
+    t = np.where(p < 1e-15, 1.0 / (p * np.pi), np.tan((0.5 - p) * np.pi))
+    return t @ w
+
+
+def bh(p: np.ndarray, q: float) -> np.ndarray:
+    """Benjamini-Hochberg rejections at level q."""
+    p = np.asarray(p)
+    m = len(p)
+    order = np.argsort(p)
+    thr = q * np.arange(1, m + 1) / m
+    ok = p[order] <= thr
+    k = np.max(np.nonzero(ok)[0]) + 1 if ok.any() else 0
+    rej = np.zeros(m, dtype=bool)
+    rej[order[:k]] = True
+    return rej
+
+
+def combine(scores_cal: np.ndarray, scores_eval: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Return (combined anomaly score, conformal p-value) for eval rows.
+
+    scores_*: (n, K) matrices of component scores (larger = more anomalous).
+    """
+    k = scores_cal.shape[1]
+    p_cal = np.column_stack([conformal_p(scores_cal[:, j], scores_cal[:, j]) for j in range(k)])
+    p_eval = np.column_stack([conformal_p(scores_cal[:, j], scores_eval[:, j]) for j in range(k)])
+    t_cal, t_eval = acat(p_cal), acat(p_eval)
+    return t_eval, conformal_p(t_cal, t_eval)
+
+
+def rolling_combine(X: np.ndarray, day: np.ndarray, eval_days: list[int], cal_days: int = 3
+                    ) -> tuple[np.ndarray, np.ndarray]:
+    """Streaming variant of `combine`: rows of day D are calibrated on days [D - cal_days, D).
+
+    Keeps calibration valid under slow drift of the normal traffic. Rows outside eval_days get NaN.
+    """
+    score = np.full(len(X), np.nan); pval = np.full(len(X), np.nan)
+    for dd in eval_days:
+        cal = X[(day >= dd - cal_days) & (day < dd)]
+        ev = day == dd
+        score[ev], pval[ev] = combine(cal, X[ev])
+    return score, pval

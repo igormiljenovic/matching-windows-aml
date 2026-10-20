@@ -31,6 +31,7 @@ def _pass_through(t, src, dst, logx, mu, sigma, n_acc, window, max_scan, min_d):
     n = len(t)
     out_score = np.zeros(n)
     in_score = np.zeros(n)
+    match = np.full(n, -1, dtype=np.int64)
     # per-account ring of recent inflow indices (most recent max_scan)
     ring = np.full((n_acc, max_scan), -1, dtype=np.int64)
     head = np.zeros(n_acc, dtype=np.int64)
@@ -62,19 +63,20 @@ def _pass_through(t, src, dst, logx, mu, sigma, n_acc, window, max_scan, min_d):
             p = min(max(p, 1e-300), 1.0)
             s = -math.log(p)
             out_score[i] = s
+            match[i] = best_j
             if s > in_score[best_j]:
                 in_score[best_j] = s
         # record i as inflow of v
         ring[v, head[v] % max_scan] = i
         head[v] += 1
-    return out_score, in_score
+    return out_score, in_score, match
 
 
 def pass_through_scores(t: np.ndarray, src: np.ndarray, dst: np.ndarray, amount: np.ndarray,
                         mu: np.ndarray, sigma: np.ndarray, n_accounts: int, *,
                         window: int = 2 * 1440, max_scan: int = 64,
-                        min_rel: float = 1e-4) -> tuple[np.ndarray, np.ndarray]:
-    """Return (outflow score, inflow score) per transaction for a time-sorted stream.
+                        min_rel: float = 1e-4) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return (outflow score, inflow score, matched inflow index or -1) per transaction.
 
     mu, sigma: per-transaction parameters of the null log-amount distribution of the outflow.
     min_rel: floor on the matched log-ratio (amounts are rounded to cents).
