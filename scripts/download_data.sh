@@ -9,13 +9,13 @@ mkdir -p "$ROOT/data/raw/ibm" "$ROOT/data/raw/elliptic"
 for split in ${SPLITS:-HI-Small LI-Small}; do
   for kind in Trans.csv Patterns.txt accounts.csv; do
     f="${split}_${kind}"
-    if [ -s "$ROOT/data/raw/ibm/$f" ]; then echo "skip $f"; continue; fi
+    if [ -s "$ROOT/data/raw/ibm/$f" ] && [ ! -e "$ROOT/data/raw/ibm/$f.kaggle-partial" ]; then echo "skip $f"; continue; fi
     # guard against silent network stalls: 30 min limit per attempt, 3 attempts (kaggle resumes partials)
     for attempt in 1 2 3; do
       timeout 1800 "$KAGGLE" datasets download "$IBM" -f "$f" -p "$ROOT/data/raw/ibm" -q && break
       echo "retry $f ($attempt)"
     done
-    [ -s "$ROOT/data/raw/ibm/$f" ] || { echo "FAILED $f"; exit 1; }
+    if [ ! -s "$ROOT/data/raw/ibm/$f" ] || [ -e "$ROOT/data/raw/ibm/$f.kaggle-partial" ]; then echo "FAILED $f"; exit 1; fi
     # Kaggle may deliver single files zipped
     if [ -f "$ROOT/data/raw/ibm/$f.zip" ]; then
       (cd "$ROOT/data/raw/ibm" && python3 -m zipfile -e "$f.zip" . && rm "$f.zip")

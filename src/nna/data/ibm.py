@@ -156,5 +156,53 @@ def prepare_ibm_schema(trans_path: Path, out_dir: Path, name: str, *, patterns_p
     return out
 
 
+def prepare_ibm_schema_lazy(trans_path: Path, out_dir: Path, name: str, *, patterns_path: Path | None = None,
+                            ts_format: str = "%Y/%m/%d %H:%M", base_currency: str = "US Dollar") -> None:
+    """Memory-bounded variant of prepare_ibm_schema for the 30M+ row splits (streaming engine)."""
+    lf = pl.scan_csv(trans_path, has_header=True, new_columns=RAW_COLUMNS,
+                     schema_overrides={"from_bank": pl.Utf8, "to_bank": pl.Utf8})
+    cross = (lf.filter(pl.col("payment_currency") != pl.col("receiving_currency"))
+             .filter((pl.col("amount_paid") > 0) & (pl.col("amount_received") > 0))
+             .select("payment_currency", "receiving_currency",
+                     (pl.col("amount_received") / pl.col("amount_paid")).alias("r"))
+             .group_by("payment_currency", "receiving_currency").agg(pl.col("r").median())
+             .collect(engine="streaming"))
+    currencies = lf.select(pl.col("payment_currency").unique()).collect(engine="streaming")["payment_currency"]
+    probe = pl.DataFrame({"payment_currency": cross["payment_currency"], "receiving_currency": cross["receiving_currency"],
+                          "amount_paid": 1.0, "amount_received": cross["r"]})
+    rates = estimate_usd_rates(probe.vstack(pl.DataFrame({"payment_currency": currencies, "receiving_currency": currencies,
+                                                          "amount_paid": 1.0, "amount_received": 1.0})), base_currency)
+
+    keyed = lf.with_columns((pl.col("from_bank") + ":" + pl.col("from_account")).alias("src_key"),
+                            (pl.col("to_bank") + ":" + pl.col("to_account")).alias("dst_key"))
+    keys = (pl.concat([keyed.select(pl.col("src_key").alias("key")), keyed.select(pl.col("dst_key").alias("key"))])
+            .unique().collect(engine="streaming")["key"].sort())
+    k2i = pl.DataFrame({"key": keys, "id": np.arange(len(keys), dtype=np.int32)})
+    t0 = lf.select(pl.col("timestamp").str.strptime(pl.Datetime, ts_format).min()).collect()[0, 0]
+
+    out = keyed
+    if patterns_path is not None:
+        out = out.join(parse_patterns(patterns_path).lazy(),
+                       on=["timestamp", "from_bank", "from_account", "to_bank", "to_account",
+                           "amount_paid", "payment_currency"], how="left")
+    else:
+        out = out.with_columns(pl.lit(None, dtype=pl.Utf8).alias("pattern"), pl.lit(None, dtype=pl.Int32).alias("attempt"))
+    out = (out.join(k2i.lazy().rename({"key": "src_key", "id": "src"}), on="src_key")
+           .join(k2i.lazy().rename({"key": "dst_key", "id": "dst"}), on="dst_key")
+           .select(((pl.col("timestamp").str.strptime(pl.Datetime, ts_format) - t0).dt.total_minutes()).cast(pl.Int64).alias("t"),
+                   "src", "dst",
+                   (pl.col("amount_paid") * pl.col("payment_currency").replace_strict(rates, return_dtype=pl.Float64)).alias("amount_usd"),
+                   pl.col("payment_currency").cast(pl.Categorical).alias("currency"),
+                   pl.col("payment_format").cast(pl.Categorical).alias("fmt"),
+                   pl.col("is_laundering").cast(pl.Int8).alias("label"),
+                   pl.col("pattern").cast(pl.Categorical), pl.col("attempt").fill_null(-1).cast(pl.Int32)))
+    tmp = out_dir / f"{name}.unsorted.parquet"
+    out.sink_parquet(tmp, compression="zstd")
+    pl.read_parquet(tmp).sort("t", maintain_order=True).write_parquet(out_dir / f"{name}.parquet", compression="zstd")
+    tmp.unlink()
+    k2i.write_parquet(out_dir / f"{name}_accounts.parquet", compression="zstd")
+    pl.DataFrame({"currency": list(rates), "usd_per_unit": list(rates.values())}).write_csv(out_dir / f"{name}_fx.csv")
+
+
 def load(split: str, processed_dir: Path) -> pl.DataFrame:
     return pl.read_parquet(processed_dir / f"ibm_{split}.parquet")
