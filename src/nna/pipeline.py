@@ -72,11 +72,15 @@ def nested_scores(df: pl.DataFrame, region: np.ndarray, n_acc: int, fitted: Fitt
 
     t0 = time.perf_counter()
     fmt = d["fmt"].cast(pl.Utf8)
-    mu = fmt.replace_strict(fitted.fmt_mu, return_dtype=pl.Float64).to_numpy()
-    sigma = fmt.replace_strict(fitted.fmt_sigma, return_dtype=pl.Float64).to_numpy()
+    mu = np.nan_to_num(fmt.replace_strict(fitted.fmt_mu, return_dtype=pl.Float64).to_numpy())
+    sigma = np.nan_to_num(fmt.replace_strict(fitted.fmt_sigma, return_dtype=pl.Float64).to_numpy(), nan=1.0)
     t = d["t"].to_numpy(); src = d["src"].to_numpy(); dst = d["dst"].to_numpy()
-    s_out, s_in, match = pass_through_scores(t, src, dst, d["amount_usd"].to_numpy(), mu, sigma, n_acc,
-                                             window=window)
+    amount = d["amount_usd"].to_numpy()
+    if np.isnan(amount).all():  # datasets without amounts: no conservation or chain evidence
+        s_out = np.zeros(len(t)); s_in = np.zeros(len(t)); match = np.full(len(t), -1, dtype=np.int64)
+    else:
+        s_out, s_in, match = pass_through_scores(t, src, dst, np.nan_to_num(amount, nan=1.0), mu, sigma, n_acc,
+                                                 window=window)
     chain, chain_len, on_cycle = chain_scores(src, dst, s_out, match, d["s_choice"].to_numpy())
     timings["conservation+chains"] = time.perf_counter() - t0
 

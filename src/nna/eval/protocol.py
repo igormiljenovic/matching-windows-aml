@@ -65,9 +65,9 @@ def transaction_metrics(y: np.ndarray, s: np.ndarray) -> dict[str, float]:
 
 
 def evaluate(df: pl.DataFrame, score_cols: list[str], period: str = "test",
-             exclude_self_loops: bool = True) -> pl.DataFrame:
+             exclude_self_loops: bool = True, p: Periods = Periods()) -> pl.DataFrame:
     """Transaction-level metrics per score column on one period."""
-    d = df.with_columns(period_of(pl.col("t")).alias("period")).filter(pl.col("period") == period)
+    d = df.with_columns(period_of(pl.col("t"), p).alias("period")).filter(pl.col("period") == period)
     if exclude_self_loops:
         d = d.filter(pl.col("src") != pl.col("dst"))
     y = d["label"].to_numpy().astype(np.int8)
@@ -79,22 +79,40 @@ def evaluate(df: pl.DataFrame, score_cols: list[str], period: str = "test",
 
 
 def typology_recall(df: pl.DataFrame, score_cols: list[str], period: str = "test",
-                    frac: float = 0.01) -> pl.DataFrame:
+                    frac: float = 0.01, p: Periods = Periods()) -> pl.DataFrame:
     """Per-typology transaction recall and attempt detection rate at an alert budget.
 
     An attempt counts as detected if at least one of its transactions is in the budget.
     """
-    d = (df.with_columns(period_of(pl.col("t")).alias("period"))
+    d = (df.with_columns(period_of(pl.col("t"), p).alias("period"))
          .filter((pl.col("period") == period) & (pl.col("src") != pl.col("dst"))))
     k = max(1, int(round(frac * d.height)))
     out = []
     for c in score_cols:
         thr = d[c].fill_null(0).top_k(k).min()
         flagged = d.with_columns((pl.col(c).fill_null(0) >= thr).alias("flag"))
-        g = (flagged.filter(pl.col("attempt") >= 0)
+        # datasets without attempt ids: every laundering transaction is its own "attempt"
+        flagged = flagged.with_columns(
+            pl.when(pl.col("attempt") >= 0).then(pl.col("attempt"))
+            .otherwise(pl.when(pl.col("label") == 1).then(-2 - pl.int_range(pl.len())).otherwise(-1)).alias("attempt"))
+        g = (flagged.filter((pl.col("attempt") != -1) & pl.col("pattern").is_not_null())
              .group_by("pattern", "attempt").agg(pl.col("flag").any().alias("hit"), pl.col("flag").mean().alias("frac"))
              .group_by("pattern").agg(pl.col("hit").mean().alias("attempt_det"), pl.col("frac").mean().alias("txn_recall"),
                                       pl.len().alias("attempts"))
              .with_columns(pl.lit(c).alias("score")))
         out.append(g)
     return pl.concat(out).sort("score", "pattern")
+
+
+def evaluate_accounts(df: pl.DataFrame, score_cols: list[str], acc_labels: pl.DataFrame, period: str = "test",
+                      p: Periods = Periods()) -> pl.DataFrame:
+    """Account-level metrics: an account's score is the max over its transactions in the period
+    (as sender or receiver); accounts without a label are treated as negatives."""
+    d = df.with_columns(period_of(pl.col("t"), p).alias("period")).filter(
+        (pl.col("period") == period) & (pl.col("src") != pl.col("dst")))
+    acc = pl.concat([d.select(pl.col("src").alias("id"), *score_cols), d.select(pl.col("dst").alias("id"), *score_cols)])
+    acc = acc.group_by("id").agg(pl.col(score_cols).fill_null(0).max())
+    acc = acc.join(acc_labels.select("id", pl.col("label").alias("_y")), on="id", how="left").with_columns(
+        pl.col("_y").fill_null(0))
+    y = acc["_y"].to_numpy().astype(np.int8)
+    return pl.DataFrame([{"score": c, **transaction_metrics(y, acc[c].to_numpy())} for c in score_cols])

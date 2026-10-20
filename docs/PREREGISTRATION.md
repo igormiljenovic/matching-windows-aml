@@ -37,4 +37,17 @@ Boundary controls (K1 not expected to hold): PaySim (account takeover, no chains
 
 ## Change log
 
-(none)
+### 2026-10-20 (approved by the author before any held-out labels were inspected)
+
+During development, results with labels were inspected on IBM HI-Small, IBM LI-Small and TransXion.
+To keep the evaluation honest the datasets are split into:
+
+- **Development datasets** (may inform method decisions; reported and marked as seen during
+  development): IBM HI-Small, IBM LI-Small, TransXion.
+- **Held-out datasets** (labels not inspected until the freeze; evaluated exactly once with the
+  frozen configuration): SAML-D, Tide-HI, Tide-LI, XBlock Ethereum phishing, IBM HI-Medium,
+  IBM LI-Medium, plus the boundary controls PaySim and Elliptic.
+
+K1 and K2 are computed on the held-out main datasets only (stricter than before). Thresholds
+are unchanged. Until the freeze, held-out datasets may only be used for label-free diagnostics
+(runtime, score distributions, calibration of p-values on all traffic).

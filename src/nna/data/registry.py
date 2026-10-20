@@ -1,0 +1,70 @@
+"""Benchmark datasets in a unified schema.
+
+Every processed table has, per transaction, sorted by time:
+  t (int64 minutes since start), src, dst (int32 dense ids), amount_usd (float64, NaN if unknown),
+  fmt (categorical channel/payment format), label (int8, transaction level; 0 if only account
+  labels exist), pattern (categorical typology or null), attempt (int32 attempt id or -1).
+Account-level labels, when a dataset has them, are stored as <name>_account_labels.parquet
+(columns: id, label).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+
+from nna.eval.protocol import Periods
+
+ROOT = Path(__file__).resolve().parents[3]
+PROCESSED = ROOT / "data" / "processed"
+DAY = 1440
+
+
+@dataclass(frozen=True)
+class Spec:
+    file: str                  # processed parquet stem
+    label_level: str = "tx"    # "tx" or "account"
+    has_amount: bool = True
+    role: str = "main"         # "main" or "control" (boundary controls, K1 not expected)
+    synthetic: bool = True
+
+
+DATASETS: dict[str, Spec] = {
+    "HI-Small": Spec("ibm_HI-Small"),
+    "LI-Small": Spec("ibm_LI-Small"),
+    "HI-Medium": Spec("ibm_HI-Medium"),
+    "LI-Medium": Spec("ibm_LI-Medium"),
+    "SAML-D": Spec("samld"),
+    "TransXion": Spec("transxion"),
+    "Tide-HI": Spec("tide_HI"),
+    "Tide-LI": Spec("tide_LI"),
+    "ETH-Phishing": Spec("eth_phishing", label_level="account", synthetic=False),
+    "PaySim": Spec("paysim", role="control"),
+    "Elliptic": Spec("elliptic", label_level="account", has_amount=False, role="control", synthetic=False),
+}
+
+
+def periods_for(df: pl.DataFrame, coverage: float = 0.995, fractions=(0.4, 0.3, 0.3)) -> Periods:
+    """Split the active span (fewest leading days holding `coverage` of transactions) 40/30/30."""
+    day = (df["t"] // DAY).to_numpy()
+    counts = np.bincount(day)
+    active = int(np.searchsorted(np.cumsum(counts) / counts.sum(), coverage) + 1)
+    b = max(1, int(round(active * fractions[0])))
+    v = max(b + 1, int(round(active * (fractions[0] + fractions[1]))))
+    return Periods(b, v, max(v + 1, active))
+
+
+def load(name: str) -> tuple[pl.DataFrame, Spec]:
+    spec = DATASETS[name]
+    return pl.read_parquet(PROCESSED / f"{spec.file}.parquet"), spec
+
+
+def account_labels(name: str) -> pl.DataFrame | None:
+    p = PROCESSED / f"{DATASETS[name].file}_account_labels.parquet"
+    return pl.read_parquet(p) if p.exists() else None
+
+
+def available() -> list[str]:
+    return [n for n, s in DATASETS.items() if (PROCESSED / f"{s.file}.parquet").exists()]

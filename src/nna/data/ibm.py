@@ -69,7 +69,7 @@ def parse_patterns(path: Path) -> pl.DataFrame:
                      "amount_paid", "payment_currency"], keep="first")
 
 
-def estimate_usd_rates(df: pl.DataFrame) -> dict[str, float]:
+def estimate_usd_rates(df: pl.DataFrame, base: str = "US Dollar") -> dict[str, float]:
     """USD value of one unit of each currency, from cross-currency transactions.
 
     For a transaction paying X in currency A and receiving Y in currency B, the
@@ -84,15 +84,15 @@ def estimate_usd_rates(df: pl.DataFrame) -> dict[str, float]:
         .agg(pl.col("r").median())
     )
     pair = {(a, b): r for a, b, r in cross.iter_rows()}
-    rates = {"US Dollar": 1.0}
+    rates = {base: 1.0}
     currencies = set(df["payment_currency"].unique()) | set(df["receiving_currency"].unique())
     for c in currencies:
         if c in rates:
             continue
-        if (c, "US Dollar") in pair:
-            rates[c] = pair[(c, "US Dollar")]
-        elif ("US Dollar", c) in pair:
-            rates[c] = 1.0 / pair[("US Dollar", c)]
+        if (c, base) in pair:
+            rates[c] = pair[(c, base)]
+        elif (base, c) in pair:
+            rates[c] = 1.0 / pair[(base, c)]
     missing = currencies - rates.keys()
     if missing:
         raise ValueError(f"no USD rate for {sorted(missing)}")
@@ -100,11 +100,18 @@ def estimate_usd_rates(df: pl.DataFrame) -> dict[str, float]:
 
 
 def prepare(split: str, raw_dir: Path, out_dir: Path) -> pl.DataFrame:
-    raw = read_raw_transactions(raw_dir / f"{split}_Trans.csv")
-    rates = estimate_usd_rates(raw)
+    return prepare_ibm_schema(raw_dir / f"{split}_Trans.csv", out_dir, f"ibm_{split}",
+                              patterns_path=raw_dir / f"{split}_Patterns.txt")
+
+
+def prepare_ibm_schema(trans_path: Path, out_dir: Path, name: str, *, patterns_path: Path | None = None,
+                       ts_format: str = "%Y/%m/%d %H:%M", base_currency: str = "US Dollar") -> pl.DataFrame:
+    """Normalise any transaction file in the IBM AMLworld column layout (also used by TransXion)."""
+    raw = read_raw_transactions(trans_path)
+    rates = estimate_usd_rates(raw, base_currency)
 
     df = raw.with_columns(
-        pl.col("timestamp").str.strptime(pl.Datetime, "%Y/%m/%d %H:%M").alias("ts"),
+        pl.col("timestamp").str.strptime(pl.Datetime, ts_format).alias("ts"),
         (pl.col("from_bank") + ":" + pl.col("from_account")).alias("src_key"),
         (pl.col("to_bank") + ":" + pl.col("to_account")).alias("dst_key"),
         (pl.col("amount_paid") * pl.col("payment_currency").replace_strict(rates)).alias("amount_usd"),
@@ -113,13 +120,16 @@ def prepare(split: str, raw_dir: Path, out_dir: Path) -> pl.DataFrame:
     keys = pl.concat([df["src_key"], df["dst_key"]]).unique().sort()
     key_to_id = pl.DataFrame({"key": keys, "id": np.arange(len(keys), dtype=np.int32)})
 
-    patterns = parse_patterns(raw_dir / f"{split}_Patterns.txt")
-    df = df.join(
-        patterns,
-        on=["timestamp", "from_bank", "from_account", "to_bank", "to_account",
-            "amount_paid", "payment_currency"],
-        how="left",
-    )
+    if patterns_path is not None:
+        patterns = parse_patterns(patterns_path)
+        df = df.join(
+            patterns,
+            on=["timestamp", "from_bank", "from_account", "to_bank", "to_account",
+                "amount_paid", "payment_currency"],
+            how="left",
+        )
+    else:
+        df = df.with_columns(pl.lit(None, dtype=pl.Utf8).alias("pattern"), pl.lit(None, dtype=pl.Int32).alias("attempt"))
 
     t0 = df["ts"].min()
     out = (
@@ -138,10 +148,10 @@ def prepare(split: str, raw_dir: Path, out_dir: Path) -> pl.DataFrame:
     )
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    out.write_parquet(out_dir / f"ibm_{split}.parquet", compression="zstd")
-    key_to_id.write_parquet(out_dir / f"ibm_{split}_accounts.parquet", compression="zstd")
+    out.write_parquet(out_dir / f"{name}.parquet", compression="zstd")
+    key_to_id.write_parquet(out_dir / f"{name}_accounts.parquet", compression="zstd")
     pl.DataFrame({"currency": list(rates), "usd_per_unit": list(rates.values())}).write_csv(
-        out_dir / f"ibm_{split}_fx.csv"
+        out_dir / f"{name}_fx.csv"
     )
     return out
 
