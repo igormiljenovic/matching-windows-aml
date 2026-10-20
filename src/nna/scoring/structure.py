@@ -58,13 +58,15 @@ def chain_scores(src: np.ndarray, dst: np.ndarray, s_hop: np.ndarray, match: np.
     c, terms, cyc = _chains_forward(src.astype(np.int64), dst.astype(np.int64), s_hop.astype(np.float64),
                                     match.astype(np.int64), s_close.astype(np.float64))
     chain = np.where(terms > 0, -stats.gamma.logsf(c, np.maximum(terms, 1)), 0.0)
+    chain = np.minimum(np.nan_to_num(chain, nan=0.0, posinf=700.0), 700.0)  # p floor ~1e-304
     best, on_cycle = _propagate_back(match.astype(np.int64), chain, cyc)
     return best, terms, on_cycle
 
 
 def _poisson_surprise(k: np.ndarray, m: np.ndarray) -> np.ndarray:
     k = np.asarray(k, dtype=float); m = np.maximum(np.asarray(m, dtype=float), 1e-12)
-    return np.where(k > 0, -stats.poisson.logsf(k - 1, m), 0.0)
+    s = np.where(k > 0, -stats.poisson.logsf(k - 1, m), 0.0)
+    return np.minimum(np.nan_to_num(s, nan=0.0, posinf=700.0), 700.0)
 
 
 def fan_scores(d: pl.DataFrame, window: int, alpha_in: float) -> pl.DataFrame:

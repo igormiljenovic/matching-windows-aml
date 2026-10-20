@@ -51,7 +51,7 @@ def recall_at_budget(y: np.ndarray, s: np.ndarray, frac: float) -> float:
 def transaction_metrics(y: np.ndarray, s: np.ndarray) -> dict[str, float]:
     """Metrics for one score vector. Ties are broken randomly but reproducibly."""
     rng = np.random.default_rng(0)
-    s = s.astype(np.float64) + rng.uniform(0, 1e-9, len(s))
+    s = np.nan_to_num(s.astype(np.float64), nan=0.0, posinf=1e300, neginf=-1e300) + rng.uniform(0, 1e-9, len(s))
     return {
         "n": int(len(y)),
         "pos": int(y.sum()),

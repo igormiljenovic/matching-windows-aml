@@ -69,6 +69,10 @@ def main() -> None:
                     help="window in hours (default 48; activity normalisation was rejected on development data)")
     ap.add_argument("--no-baselines", action="store_true")
     ap.add_argument("--amount-null", default="fmt", choices=["fmt", "account"])
+    ap.add_argument("--seed", type=int, default=0, help="region partition seed")
+    ap.add_argument("--kappa", type=float, default=50.0)
+    ap.add_argument("--beta", type=float, default=0.5)
+    ap.add_argument("--tag", default="", help="suffix of the result directory")
     ap.add_argument("--final", action="store_true", help="frozen evaluation (allowed on held-out datasets)")
     args = ap.parse_args()
     registry.guard_labels(args.dataset, args.final)
@@ -81,9 +85,9 @@ def main() -> None:
     timings: dict[str, float] = {}
 
     t0 = time.perf_counter()
-    region = build_regions(df, n_acc, p, args.regions, args.k)
+    region = build_regions(df, n_acc, p, args.regions, args.k, seed=args.seed)
     timings["regions"] = time.perf_counter() - t0
-    fitted = fit_null(df, region, p)
+    fitted = fit_null(df, region, p, kappa=args.kappa, beta=args.beta)
     d = nested_scores(df, region, n_acc, fitted, window=window, timings=timings, amount_null=args.amount_null)
     for name, (comps, method) in VARIANTS.items():
         d = add_rolling_combined(d, comps, name, p, method)
@@ -99,7 +103,7 @@ def main() -> None:
         timings["iforest"] = time.perf_counter() - t0
         cols = ["midas_r", "iforest"] + cols
 
-    wtag = f"w{int(window / 60)}" + ("" if args.amount_null == "fmt" else "_acct")
+    wtag = f"w{int(window / 60)}" + ("" if args.amount_null == "fmt" else "_acct") + args.tag
     tag = f"{args.dataset}_{args.regions}{args.k if args.regions in ('metis', 'hash') else ''}_{wtag}"
     out = ROOT / "results" / "exp_nested" / tag
     out.mkdir(parents=True, exist_ok=True)

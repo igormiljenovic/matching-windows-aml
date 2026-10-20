@@ -23,16 +23,32 @@ from __future__ import annotations
 import numpy as np
 
 
-def conformal_p(cal: np.ndarray, x: np.ndarray) -> np.ndarray:
-    """Conformal p-value with mid-p handling of ties.
+def conformal_p(cal: np.ndarray, x: np.ndarray, tail: bool = True, tail_frac: float = 0.01) -> np.ndarray:
+    """Conformal p-value with mid-p handling of ties and an exponential tail beyond the calibration range.
 
-    Scores are often exactly tied (e.g. a large block of zeros when a test does not apply);
-    counting ties as half keeps such rows near p = 0.5 instead of p = 1.
+    Ties: scores are often exactly tied (e.g. a block of zeros when a test does not apply); counting
+    ties as half keeps such rows near p = 0.5 instead of p = 1.
+    Tail: rows scoring above every calibration score would all share p = 1/(n+1), which destroys the
+    ranking among the most extreme rows (and makes min-p statistics saturate). Following the
+    peaks-over-threshold approach, the p-value is continued as p_u * exp(-(x - u) / s) above the
+    threshold u (the 1 - tail_frac calibration quantile), with the exponential scale s fitted by
+    maximum likelihood (mean excess) to the calibration exceedances; below the calibration maximum
+    the empirical conformal value is kept.
     """
     cal = np.sort(np.asarray(cal, dtype=np.float64)); x = np.asarray(x, dtype=np.float64)
-    n_gt = len(cal) - np.searchsorted(cal, x, side="right")
+    n = len(cal)
+    n_gt = n - np.searchsorted(cal, x, side="right")
     n_eq = np.searchsorted(cal, x, side="right") - np.searchsorted(cal, x, side="left")
-    return (1.0 + n_gt + 0.5 * n_eq) / (len(cal) + 1.0)
+    p = (1.0 + n_gt + 0.5 * n_eq) / (n + 1.0)
+    if tail and n >= 100:
+        u = cal[int(np.floor((1 - tail_frac) * (n - 1)))]
+        exc = cal[cal > u] - u
+        if len(exc) >= 10 and exc.mean() > 0:
+            s = exc.mean()
+            p_u = (1.0 + np.sum(cal > u)) / (n + 1.0)
+            above = x > cal[-1]
+            p[above] = np.minimum(p[above], p_u * np.exp(-(x[above] - u) / s))
+    return np.maximum(p, 1e-300)
 
 
 def acat(pvals: np.ndarray, weights: np.ndarray | None = None) -> np.ndarray:

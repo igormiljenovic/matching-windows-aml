@@ -76,13 +76,13 @@ def fmt_lognormal(df: pl.DataFrame, t_end: int) -> tuple[dict[str, float], dict[
     return mu, sigma
 
 
-def fit_null(df: pl.DataFrame, region: np.ndarray, p: Periods) -> Fitted:
+def fit_null(df: pl.DataFrame, region: np.ndarray, p: Periods, kappa: float = 50.0, beta: float = 0.5) -> Fitted:
     t_burn = p.burn_in_end * DAY
     d = causal_counts(df, region)
     mu, sigma = fmt_lognormal(df, t_burn)
     alpha = fit_alpha(d, t_burn)
     return Fitted(alpha=alpha, alpha_in=fit_alpha(d, t_burn, count="in_v"), fmt_mu=mu, fmt_sigma=sigma,
-                  params=NestedParams(alpha=alpha))
+                  params=NestedParams(alpha=alpha, kappa=kappa, beta=beta))
 
 
 def account_lognormal(d: pl.DataFrame, mu_f: np.ndarray, sigma_f: np.ndarray, kappa: float = 5.0
