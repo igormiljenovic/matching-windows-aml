@@ -1,0 +1,40 @@
+# Pre-registered success criteria and stopping rule
+
+Locked on 2026-10-20, before running the multi-dataset benchmark. Changes after this date must be
+recorded below with date and reason; they may not be motivated by benchmark results.
+
+## Protocol
+
+- All hyper-parameters (window, kappa, beta, number of regions, combiner, ensemble size) are selected
+  on the validation days of IBM HI-Small only and then frozen.
+- Every other dataset is run with the frozen configuration, without any tuning.
+- Labels are used only for evaluation.
+
+## Datasets
+
+Main: IBM AMLworld HI-Small, LI-Small, HI-Medium, LI-Medium; SAML-D; TransXion; Tide (HI, LI);
+XBlock Ethereum phishing (real); AMLGentex (generated, controlled size/structure).
+Boundary controls (K1 not expected to hold): PaySim (account takeover, no chains), Elliptic (no amounts).
+
+## Criteria
+
+| # | Criterion | Threshold |
+|---|---|---|
+| K1 | Effectiveness | On >= 80% of main datasets, AUPRC above the best unsupervised baseline (MIDAS-R, FlowScope, Isolation Forest, ...), with the 95% bootstrap CI of the difference excluding 0 |
+| K2 | Value of nesting | On >= 80% of main datasets, nested null > flat null and > hash regions, statistically significant |
+| K3 | Calibration | On normal traffic, fraction of p <= 0.001 within [0.0005, 0.002]; realized false-alert fraction at BH q = 0.1 <= 0.15 |
+| K4 | Robustness | Seed variation (regions, ensemble) changes AUPRC by < 10% relative; +-50% parameter changes do not change the main conclusions |
+| K5 | Scalability | Linear time, >= 1M transactions/s scoring, verified on >= 30M transactions |
+| K6 | Ablation | Every component improves results on the majority of datasets; components that do not are removed |
+| K7 | Diminishing returns | Improvements worth < 5% relative AUPRC averaged over datasets are not pursued (future work) |
+
+## Stopping rule
+
+1. Research is frozen when K1-K7 hold, or on 2026-11-24 at the latest, whichever comes first.
+2. If a criterion fails at the 2026-11-17 checkpoint, exactly one repair iteration is allowed (until 2026-11-24).
+3. After the freeze no new experiments are run; failing criteria are reported as limitations.
+4. Boundary-control datasets are reported as limits of the method, not as failures.
+
+## Change log
+
+(none)
