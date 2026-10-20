@@ -69,7 +69,7 @@ def _poisson_surprise(k: np.ndarray, m: np.ndarray) -> np.ndarray:
     return np.minimum(np.nan_to_num(s, nan=0.0, posinf=700.0), 700.0)
 
 
-def fan_scores(d: pl.DataFrame, window: int, alpha_in: float) -> pl.DataFrame:
+def fan_scores(d: pl.DataFrame, window: int, alpha_in: float | pl.Expr) -> pl.DataFrame:
     """Add s_fan_out and s_fan_in; d needs t, src, dst, is_new, p_new, in_v."""
     w = f"{int(window)}i"
     newi = pl.col("is_new").cast(pl.Float64)
@@ -77,7 +77,8 @@ def fan_scores(d: pl.DataFrame, window: int, alpha_in: float) -> pl.DataFrame:
         newi.rolling_sum_by("t", window_size=w).over("src").alias("k_out"),
         pl.col("p_new").rolling_sum_by("t", window_size=w).over("src").alias("m_out"),
         newi.rolling_sum_by("t", window_size=w).over("dst").alias("k_in"),
-        (alpha_in / (pl.col("in_v") + alpha_in)).rolling_sum_by("t", window_size=w).over("dst").alias("m_in"),
+        (pl.lit(alpha_in) / (pl.col("in_v") + pl.lit(alpha_in)) if not isinstance(alpha_in, pl.Expr)
+         else alpha_in / (pl.col("in_v") + alpha_in)).rolling_sum_by("t", window_size=w).over("dst").alias("m_in"),
     )
     s_out = _poisson_surprise(d["k_out"].to_numpy(), d["m_out"].to_numpy())
     s_in = _poisson_surprise(d["k_in"].to_numpy(), d["m_in"].to_numpy())

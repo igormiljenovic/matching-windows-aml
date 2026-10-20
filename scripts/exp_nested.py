@@ -50,6 +50,8 @@ def report(d: pl.DataFrame, cols: list[str], spec, name: str, p, out: Path) -> N
         print("\nattempt detection at 1% budget (test):")
         print(typ.pivot(on="score", index="pattern", values="attempt_det").with_columns(pl.col(pl.Float64).round(3)))
     test = d.filter(period_of(pl.col("t"), p) == "test")
+    if "nested_p" not in test.columns:
+        return
     y = test["label"].to_numpy()
     fdr = pl.DataFrame([{"q": q, "alerts": int(r.sum()), "precision": float(y[r].mean()) if r.any() else 0.0,
                          "recall": float(y[r].sum() / max(1, y.sum()))}
@@ -73,6 +75,8 @@ def main() -> None:
     ap.add_argument("--kappa", type=float, default=50.0)
     ap.add_argument("--beta", type=float, default=0.5)
     ap.add_argument("--tag", default="", help="suffix of the result directory")
+    ap.add_argument("--online", action="store_true", help="daily re-estimation of novelty parameters")
+    ap.add_argument("--lean", action="store_true", help="components and baselines only (no rolling variants)")
     ap.add_argument("--final", action="store_true", help="frozen evaluation (allowed on held-out datasets)")
     args = ap.parse_args()
     registry.guard_labels(args.dataset, args.final)
@@ -87,12 +91,19 @@ def main() -> None:
     t0 = time.perf_counter()
     region = build_regions(df, n_acc, p, args.regions, args.k, seed=args.seed)
     timings["regions"] = time.perf_counter() - t0
-    fitted = fit_null(df, region, p, kappa=args.kappa, beta=args.beta)
+    fitted = fit_null(df, region, p, kappa=args.kappa, beta=args.beta, online=args.online)
     d = nested_scores(df, region, n_acc, fitted, window=window, timings=timings, amount_null=args.amount_null)
-    for name, (comps, method) in VARIANTS.items():
-        d = add_rolling_combined(d, comps, name, p, method)
-
-    cols = COMPONENTS + ["s_local_novel", "s_global", "s_regional"] + list(VARIANTS)
+    timings["n_transactions"] = d.height
+    timings["scoring_total"] = sum(timings[k] for k in ("choice", "conservation+chains", "fans"))
+    if args.lean:
+        d = d.select("t", "src", "dst", "label", "pattern", "attempt", "amount_usd", "fmt", "n_u", "in_v", "n_uv",
+                     *COMPONENTS, "s_local_novel", "s_global", "s_regional", "chain_len", "on_cycle", "is_new",
+                     *(["currency"] if "currency" in d.columns else []))
+        cols = COMPONENTS + ["s_local_novel", "s_global", "s_regional"]
+    else:
+        for name, (comps, method) in VARIANTS.items():
+            d = add_rolling_combined(d, comps, name, p, method)
+        cols = COMPONENTS + ["s_local_novel", "s_global", "s_regional"] + list(VARIANTS)
     if not args.no_baselines:
         tick = (d["t"] // 60).to_numpy()
         t0 = time.perf_counter()
@@ -113,7 +124,8 @@ def main() -> None:
     (out / "run.json").write_text(json.dumps({"args": vars(args), "periods": vars(p), "window_min": window, "timings": timings,
                                               "n_transactions": d.height, "alpha": fitted.alpha}, indent=2))
     d.filter(period_of(pl.col("t"), p).is_in(["val", "test"])).select(
-        "t", "src", "dst", "label", "pattern", "attempt", *cols, "nested_p", "chain_len", "on_cycle"
+        "t", "src", "dst", "label", "pattern", "attempt", *cols, *(["nested_p"] if "nested_p" in d.columns else []),
+        "chain_len", "on_cycle"
     ).write_parquet(out / "scores.parquet")
 
 

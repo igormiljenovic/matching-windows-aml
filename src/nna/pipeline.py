@@ -8,7 +8,7 @@ import numpy as np
 import polars as pl
 
 from nna.eval.protocol import DAY, Periods
-from nna.models.nested import NestedParams, causal_counts, choice_surprise, fit_alpha
+from nna.models.nested import NestedParams, causal_counts, choice_surprise, fit_alpha, fit_alpha_daily
 from nna.partition.regions import assign_regions
 from nna.scoring.combine import rolling_combine
 from nna.scoring.conservation import pass_through_scores
@@ -41,6 +41,9 @@ class Fitted:
     fmt_mu: dict[str, float]
     fmt_sigma: dict[str, float]
     params: NestedParams
+    online: bool = False                       # re-estimate novelty parameters daily (streaming)
+    alpha_daily: np.ndarray | None = None      # per-day alpha of the observed stream (drives the simulator)
+    burn_in_end_day: int = 0
 
 
 # Reference activity: median transactions per account per day in the HI-Small burn-in period,
@@ -76,13 +79,15 @@ def fmt_lognormal(df: pl.DataFrame, t_end: int) -> tuple[dict[str, float], dict[
     return mu, sigma
 
 
-def fit_null(df: pl.DataFrame, region: np.ndarray, p: Periods, kappa: float = 50.0, beta: float = 0.5) -> Fitted:
+def fit_null(df: pl.DataFrame, region: np.ndarray, p: Periods, kappa: float = 50.0, beta: float = 0.5,
+             online: bool = False) -> Fitted:
     t_burn = p.burn_in_end * DAY
     d = causal_counts(df, region)
     mu, sigma = fmt_lognormal(df, t_burn)
     alpha = fit_alpha(d, t_burn)
     return Fitted(alpha=alpha, alpha_in=fit_alpha(d, t_burn, count="in_v"), fmt_mu=mu, fmt_sigma=sigma,
-                  params=NestedParams(alpha=alpha, kappa=kappa, beta=beta))
+                  params=NestedParams(alpha=alpha, kappa=kappa, beta=beta), online=online,
+                  alpha_daily=fit_alpha_daily(d, p.burn_in_end) if online else None, burn_in_end_day=p.burn_in_end)
 
 
 def account_lognormal(d: pl.DataFrame, mu_f: np.ndarray, sigma_f: np.ndarray, kappa: float = 5.0
@@ -110,7 +115,13 @@ def nested_scores(df: pl.DataFrame, region: np.ndarray, n_acc: int, fitted: Fitt
     """All component scores for a time-sorted, self-loop-free stream under a fixed fitted null."""
     timings = {} if timings is None else timings
     t0 = time.perf_counter()
-    d = choice_surprise(causal_counts(df, region), region, fitted.params)
+    d = causal_counts(df, region)
+    if fitted.online:  # the detector re-estimates from the stream it observes (real or simulated)
+        a_day = fit_alpha_daily(d, fitted.burn_in_end_day)
+        ai_day = fit_alpha_daily(d, fitted.burn_in_end_day, count="in_v")
+        day = (d["t"] // DAY).to_numpy()
+        d = d.with_columns(pl.Series("alpha_row", a_day[day]), pl.Series("alpha_in_row", ai_day[day]))
+    d = choice_surprise(d, region, fitted.params)
     timings["choice"] = time.perf_counter() - t0
 
     t0 = time.perf_counter()
@@ -132,7 +143,7 @@ def nested_scores(df: pl.DataFrame, region: np.ndarray, n_acc: int, fitted: Fitt
     t0 = time.perf_counter()
     d = d.with_columns(pl.Series("cons", np.maximum(s_out, s_in)), pl.Series("chain", chain),
                        pl.Series("chain_len", chain_len), pl.Series("on_cycle", on_cycle))
-    d = fan_scores(d, window, fitted.alpha_in)
+    d = fan_scores(d, window, pl.col("alpha_in_row") if fitted.online else fitted.alpha_in)
     d = d.with_columns(forward_max(d, "s_fan_out", "src", window).alias("fan_out"),
                        forward_max(d, "s_fan_in", "dst", window).alias("fan_in"))
     timings["fans"] = time.perf_counter() - t0

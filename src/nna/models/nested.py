@@ -71,6 +71,27 @@ def fit_alpha(d: pl.DataFrame, t_end: int, grid: np.ndarray | None = None, count
     return float(grid[int(np.argmax(ll))])
 
 
+def fit_alpha_daily(d: pl.DataFrame, burn_in_end_day: int, trailing: int = 3, count: str = "n_u") -> np.ndarray:
+    """Online re-estimation: alpha for day D is the ML estimate on days [D - trailing, D) (causal);
+    days inside the burn-in use the burn-in estimate. Returns one value per day index."""
+    day = (d["t"] // 1440).to_numpy()
+    n_days = int(day.max()) + 1
+    burn = fit_alpha(d, burn_in_end_day * 1440, count=count)
+    out = np.full(n_days, burn)
+    grid = np.geomspace(0.05, 500, 80)
+    n_all = d[count].to_numpy().astype(float); new_all = d["is_new"].to_numpy()
+    order = np.argsort(day, kind="stable"); bounds = np.searchsorted(day[order], np.arange(n_days + 1))
+    for dd in range(burn_in_end_day, n_days):
+        lo, hi = bounds[max(0, dd - trailing)], bounds[dd]
+        if hi - lo < 1000:
+            out[dd] = out[dd - 1]
+            continue
+        idx = order[lo:hi]; n = n_all[idx]; new = new_all[idx]
+        ll = [np.sum(np.where(new, np.log(a / (n + a)), np.log(n / (n + a) + 1e-300))) for a in grid]
+        out[dd] = float(grid[int(np.argmax(ll))])
+    return out
+
+
 def choice_surprise(d: pl.DataFrame, region: np.ndarray, p: NestedParams) -> pl.DataFrame:
     """Per-transaction surprise of the counterparty choice, total and per scale."""
     n_regions = int(region.max()) + 1
@@ -81,11 +102,13 @@ def choice_surprise(d: pl.DataFrame, region: np.ndarray, p: NestedParams) -> pl.
         ((pl.col("c_b_in") + 1.0) / (pl.col("_new_total") + n_regions)).alias("g_b"),
         pl.col("rb").map_batches(lambda s: pl.Series(size_b[s.to_numpy()]), return_dtype=pl.Float64).alias("size_b"),
     ).with_columns(
-        (a / (pl.col("n_u") + a)).alias("p_new"),
+        ((pl.col("alpha_row") if "alpha_row" in d.columns else pl.lit(a))
+         / (pl.col("n_u") + (pl.col("alpha_row") if "alpha_row" in d.columns else pl.lit(a)))).alias("p_new"),
         ((pl.col("c_ab") + k * pl.col("g_b")) / (pl.col("c_a") + k)).alias("p_b_given_a"),
         ((pl.col("in_v") + be) / (pl.col("in_b") + be * pl.col("size_b"))).alias("p_v_given_b"),
     ).with_columns(
-        (pl.col("n_uv") / (pl.col("n_u") + a) + pl.col("p_new") * pl.col("p_b_given_a") * pl.col("p_v_given_b"))
+        (pl.col("n_uv") / pl.col("n_u").cast(pl.Float64).clip(lower_bound=1e-12) * (1 - pl.col("p_new"))
+         + pl.col("p_new") * pl.col("p_b_given_a") * pl.col("p_v_given_b"))
         .alias("p_choice"),
     )
     return d.with_columns(

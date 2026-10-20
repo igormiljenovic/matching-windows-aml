@@ -51,3 +51,21 @@ To keep the evaluation honest the datasets are split into:
 K1 and K2 are computed on the held-out main datasets only (stricter than before). Thresholds
 are unchanged. Until the freeze, held-out datasets may only be used for label-free diagnostics
 (runtime, score distributions, calibration of p-values on all traffic).
+
+### 2026-10-21: configuration frozen (git tag `frozen-v1`), approved by the author
+
+Decided on the validation periods of the development datasets only:
+
+| Element | Frozen value |
+|---|---|
+| Regions | METIS, k = 64, seed 0, streaming assignment of new accounts |
+| Window | 48 h (activity-normalised window rejected on development data) |
+| Null model | parameters fitted on the burn-in period (online daily re-estimation rejected: no consistent gain, worse calibration on IBM) |
+| Amount null | log-normal per payment format (per-account null rejected: mixed effect) |
+| kappa, beta | 50, 0.5 |
+| Calibration | day-matched ensemble of R = 20 null streams, at most 1M calibration rows per day, mid-p ties, exponential (POT) tail above the calibration maximum |
+| Combination | Fisher over cons, chain, fan_out, fan_in, s_choice (omnibus rejected under ensemble calibration) |
+
+Primary score: `ens_fisher`. Reported alongside: leave-one-out variants (K6), chain only, flat and hash
+nulls (K2), baselines MIDAS-R, Isolation Forest, FlowScope (K1). K4 is taken from the development
+robustness study (docs/results, results/dev_robustness.csv). K5 from the IBM Medium runs.

@@ -46,7 +46,7 @@ def _simulate(src, fmt, region, members, member_off, out_off, n_regions, alpha, 
         u = src[i]; A = region[u]; nu = out_pos[u]
         v = -1
         for _try in range(20):
-            if nu > 0 and np.random.random() < nu / (nu + alpha):
+            if nu > 0 and np.random.random() < nu / (nu + alpha[i]):
                 j = out_slots[out_off[u] + np.random.randint(nu)]
                 v = dst[j]
             else:
@@ -80,7 +80,7 @@ def _simulate(src, fmt, region, members, member_off, out_off, n_regions, alpha, 
     return dst, amount
 
 
-def simulate_stream(df: pl.DataFrame, region: np.ndarray, *, alpha: float, kappa: float, beta: float,
+def simulate_stream(df: pl.DataFrame, region: np.ndarray, *, alpha: float | np.ndarray, kappa: float, beta: float,
                     fmt_mu: dict[str, float], fmt_sigma: dict[str, float], seed: int) -> pl.DataFrame:
     """Return a copy of df (time-sorted, no self-loops) with dst and amount_usd resampled from the null."""
     src = df["src"].to_numpy().astype(np.int64)
@@ -94,8 +94,13 @@ def simulate_stream(df: pl.DataFrame, region: np.ndarray, *, alpha: float, kappa
     members = order.astype(np.int64)
     member_off = np.concatenate([[0], np.cumsum(np.bincount(region, minlength=n_regions))]).astype(np.int64)
     out_off = np.concatenate([[0], np.cumsum(np.bincount(src, minlength=len(region)))]).astype(np.int64)
+    if np.ndim(alpha) == 0:
+        alpha_arr = np.full(len(src), float(alpha))
+    else:  # per-day alpha (online null): index by the transaction's day
+        day = (df["t"] // 1440).to_numpy()
+        alpha_arr = np.asarray(alpha, dtype=np.float64)[np.minimum(day, len(alpha) - 1)]
     dst, amount = _simulate(src, fmt, region.astype(np.int64), members, member_off, out_off, n_regions,
-                            float(alpha), float(kappa), float(beta), mu, sigma, int(seed))
+                            alpha_arr, float(kappa), float(beta), mu, sigma, int(seed))
     return df.with_columns(pl.Series("dst", dst.astype(np.int32)), pl.Series("amount_usd", amount),
                            pl.lit(0, dtype=pl.Int8).alias("label"), pl.lit(None, dtype=pl.Categorical).alias("pattern"),
                            pl.lit(-1, dtype=pl.Int32).alias("attempt"))
