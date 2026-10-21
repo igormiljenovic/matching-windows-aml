@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 LOG=results/final; mkdir -p "$LOG"
-DATASETS="${*:-HI-Small LI-Small TransXion SAML-D Tide-HI Tide-LI ETH-Phishing PaySim Elliptic HI-Medium LI-Medium}"
+DATASETS="${*:-ETH-Phishing HI-Medium LI-Medium PaySim Elliptic HI-Small LI-Small TransXion SAML-D Tide-HI Tide-LI}"
 for D in $DATASETS; do
   echo "[$(date +%H:%M)] $D"
   bash scripts/run.sh scripts/exp_nested.py --dataset "$D" --final --lean > "$LOG/${D}_nested.log" 2>&1 || echo "FAILED nested $D"

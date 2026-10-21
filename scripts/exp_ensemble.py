@@ -28,22 +28,40 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 # Combination variants evaluated on the same ensemble p-values: name -> (components, method, families)
-# Frozen 2026-10-21 (docs/PREREGISTRATION.md): Fisher combination of the five components.
-PRIMARY = "ens_fisher"
-COMBOS = {
-    "ens_fisher": (COMPONENTS, "fisher", None),
-    "ens_omni": (COMPONENTS, "omnibus", [["cons", "chain"], ["fan_out", "fan_in", "s_choice"]]),
-    "ens_chain": (["chain"], "fisher", None),
-    "ens_structure_only": (["cons", "chain", "fan_out", "fan_in"], "fisher", None),
-    "ens_choice_only": (["s_choice"], "fisher", None),
-    **{f"ens_wo_{c}": ([x for x in COMPONENTS if x != c], "fisher", None) for c in COMPONENTS},
+# frozen-v1 primary (2026-10-21): Fisher, null-ensemble calibration. Repair candidates (single repair
+# iteration, docs/PREREGISTRATION.md) use "double" calibration: p = max(p_null_ensemble, p_observed),
+# where p_observed calibrates against the observed traffic of the preceding REF_DAYS days.
+PRIMARY = "dbl_fisher_wo_fans"  # frozen-v2 (2026-10-21), chosen by the pre-registered repair rule
+REF_DAYS = 3
+COMBOS = {  # name -> (components, method, families, calibration)
+    "ens_fisher": (COMPONENTS, "fisher", None, "null"),
+    "ens_chain": (["chain"], "fisher", None, "null"),
+    "ens_structure_only": (["cons", "chain", "fan_out", "fan_in"], "fisher", None, "null"),
+    "ens_choice_only": (["s_choice"], "fisher", None, "null"),
+    **{f"ens_wo_{c}": ([x for x in COMPONENTS if x != c], "fisher", None, "null") for c in COMPONENTS},
+    "dbl_fisher": (COMPONENTS, "fisher", None, "double"),
+    "dbl_fisher_wo_fan_out": ([c for c in COMPONENTS if c != "fan_out"], "fisher", None, "double"),
+    "dbl_fisher_wo_fans": (["cons", "chain", "s_choice"], "fisher", None, "double"),
+    "dbl_omni": (COMPONENTS, "omnibus", [["cons", "chain"], ["fan_out", "fan_in", "s_choice"]], "double"),
 }
-POOL_CAP = 1_000_000  # calibration rows per day (uniform subsample of the ensemble; keeps memory bounded)
+POOL_CAP = 1_000_000  # calibration rows per day (uniform subsample; keeps memory bounded)
 
 
-def ensemble_calibrate(real: pl.DataFrame, ens: list[pl.DataFrame], days: list[int]) -> dict:
-    """Day-matched ensemble calibration. Returns name -> (statistic, p-value, held-out member p-values)
-    for every combination in COMBOS, plus per-component p-values of the real rows under key "_comp"."""
+def _p(ref: np.ndarray, X: np.ndarray) -> np.ndarray:
+    return np.column_stack([conformal_p(ref[:, j], X[:, j]) for j in range(X.shape[1])])
+
+
+def _stat(P: np.ndarray, comps: list[str], method: str, fams, P_cal: np.ndarray) -> np.ndarray:
+    if method == "omnibus":
+        fam = [[comps.index(c) for c in f] for f in fams]
+        return omnibus(P_cal, P, fam)[1]
+    return fisher(P)
+
+
+def ensemble_calibrate(real: pl.DataFrame, ens: list[pl.DataFrame], days: list[int], seed: int = 0) -> dict:
+    """Day-matched calibration. Returns name -> (statistic, p-value, held-out member p-values) for every
+    combination in COMBOS, plus per-component null-ensemble p-values of the real rows under "_comp"."""
+    rng = np.random.default_rng(seed)
     rday = (real["t"] // DAY).to_numpy()
     Xr = real.select(COMPONENTS).fill_null(0).to_numpy()
     K = len(COMPONENTS)
@@ -63,21 +81,36 @@ def ensemble_calibrate(real: pl.DataFrame, ens: list[pl.DataFrame], days: list[i
             continue
         cal, held = np.vstack(pool[:-1]), pool[-1]
         m = rday == dd
-        pc = np.column_stack([conformal_p(cal[:, j], cal[:, j]) for j in range(K)])
-        pr = np.column_stack([conformal_p(cal[:, j], Xr[m][:, j]) for j in range(K)])
-        ph = np.column_stack([conformal_p(cal[:, j], held[:, j]) for j in range(K)])
+        ref_idx = np.nonzero((rday >= dd - REF_DAYS) & (rday < dd))[0]
+        if len(ref_idx) > POOL_CAP:
+            ref_idx = rng.choice(ref_idx, POOL_CAP, replace=False)
+        ref = Xr[ref_idx]
+        # null-ensemble p-values
+        pc, pr, ph, pf = _p(cal, cal), _p(cal, Xr[m]), _p(cal, held), _p(cal, ref)
         comp_p[m] = pr
-        for name, (comps, method, fams) in COMBOS.items():
+        # double calibration: also extreme relative to the observed traffic of the preceding days
+        if len(ref) >= 100:
+            dc, dr, dh, dref = (np.maximum(pc, _p(ref, cal)), np.maximum(pr, _p(ref, Xr[m])),
+                                np.maximum(ph, _p(ref, held)), np.maximum(pf, _p(ref, ref)))
+        else:
+            dc, dr, dh, dref = pc, pr, ph, pf
+        for name, (comps, method, fams, calib) in COMBOS.items():
             idx = [COMPONENTS.index(c) for c in comps]
-            if method == "omnibus":
-                fam = [[comps.index(c) for c in f] for f in fams]
-                t_cal, t_real = omnibus(pc[:, idx], pr[:, idx], fam)
-                t_held = omnibus(pc[:, idx], ph[:, idx], fam)[1]
+            if calib == "null":
+                t_cal = _stat(pc[:, idx], comps, method, fams, pc[:, idx])
+                t_real = _stat(pr[:, idx], comps, method, fams, pc[:, idx])
+                t_held = _stat(ph[:, idx], comps, method, fams, pc[:, idx])
+                p_real, p_held = conformal_p(t_cal, t_real), conformal_p(t_cal, t_held)
             else:
-                t_cal, t_real, t_held = fisher(pc[:, idx]), fisher(pr[:, idx]), fisher(ph[:, idx])
+                t_cal = _stat(dc[:, idx], comps, method, fams, dc[:, idx])
+                t_ref = _stat(dref[:, idx], comps, method, fams, dc[:, idx])
+                t_real = _stat(dr[:, idx], comps, method, fams, dc[:, idx])
+                t_held = _stat(dh[:, idx], comps, method, fams, dc[:, idx])
+                p_real = np.maximum(conformal_p(t_cal, t_real), conformal_p(t_ref, t_real) if len(ref) >= 100 else 0)
+                p_held = np.maximum(conformal_p(t_cal, t_held), conformal_p(t_ref, t_held) if len(ref) >= 100 else 0)
             out[name][0][m] = t_real
-            out[name][1][m] = conformal_p(t_cal, t_real)
-            out[name][2].append(conformal_p(t_cal, t_held))
+            out[name][1][m] = p_real
+            out[name][2].append(p_held)
     res = {n: (v[0], v[1], np.concatenate(v[2]) if v[2] else np.array([])) for n, v in out.items()}
     res["_comp"] = comp_p
     return res

@@ -18,7 +18,7 @@ from nna.eval.protocol import period_of
 
 ROOT = Path(__file__).resolve().parents[1]
 R = ROOT / "results"
-PRIMARY = "ens_fisher"
+PRIMARY = "dbl_fisher_wo_fans"  # frozen-v2
 BASELINES = ["midas_r", "iforest", "flowscope_b10", "flowscope_b50"]
 COMPONENTS = ["cons", "chain", "fan_out", "fan_in", "s_choice"]
 DEV = ["HI-Small", "LI-Small", "TransXion"]
@@ -83,7 +83,9 @@ def evaluate_dataset(name: str) -> dict:
             return None
         return bs["diffs"][k]
 
-    loo = {c: point.get(f"ens_wo_{c}") for c in COMPONENTS}
+    loo = {c: point.get(f"ens_wo_{c}") for c in COMPONENTS}  # leave-one-out under v1 calibration (diagnostic)
+    loo_v2 = {"fan_out": point.get("dbl_fisher_wo_fan_out"), "fans": point.get("dbl_fisher_wo_fans"),
+              "v1_primary": point.get("ens_fisher"), "dbl_all": point.get("dbl_fisher")}
     calib = None
     f = R / f"exp_ensemble/{name}_metis64_R20/calibration_test.csv"
     if f.exists():
@@ -101,7 +103,7 @@ def evaluate_dataset(name: str) -> dict:
         "positives": int(y.sum()), "n": int(len(y)), "auprc": point, "best_baseline": best_base,
         "ci": bs["methods"], "vs_best_baseline": diff(PRIMARY, best_base),
         "vs_flat": diff(PRIMARY, f"{PRIMARY}_flat"), "vs_hash": diff(PRIMARY, f"{PRIMARY}_hash"),
-        "leave_one_out": loo, "calibration": calib, "bh_q0.1": fdr,
+        "leave_one_out": loo, "v2_variants": loo_v2, "calibration": calib, "bh_q0.1": fdr,
         "throughput_tx_per_s": run["timings"]["n_transactions"] / run["timings"]["scoring_total"],
         "n_transactions": run["timings"]["n_transactions"],
     }
@@ -119,7 +121,7 @@ def criteria(results: list[dict]) -> dict:
     k5_big = [r for r in results if r["n_transactions"] >= 30e6]
     k6 = {}
     for c in COMPONENTS:
-        helps = [r["auprc"][PRIMARY] > (r["leave_one_out"][c] or 0) for r in main if r["leave_one_out"][c] is not None]
+        helps = [r["auprc"]["ens_fisher"] > (r["leave_one_out"][c] or 0) for r in main if r["leave_one_out"][c] is not None]
         k6[c] = {"helps_on": int(sum(helps)), "of": len(helps)}
     rob = R / "dev_robustness.csv"
     k4 = None

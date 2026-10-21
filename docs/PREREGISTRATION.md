@@ -86,3 +86,14 @@ The single repair iteration permitted by the stopping rule is used now. Conseque
 - Repair design rule, fixed before any repair result is seen: candidate variants are compared on the
   validation periods of the six seen datasets by the mean of AUPRC divided by the best candidate's
   AUPRC on that dataset; the best mean wins; ties (within 2%) go to the simpler variant.
+
+### 2026-10-21: repair decision and freeze of frozen-v2 (git tag `frozen-v2`)
+
+Decision rule applied to the validation periods of the six seen datasets (scripts/repair_decision.py):
+mean relative AUPRC dbl_fisher_wo_fans 0.660 > dbl_fisher_wo_fan_out 0.618 > ens_fisher (v1) 0.535 >
+dbl_fisher 0.455 > dbl_omni 0.385. Winner: **dbl_fisher_wo_fans**: Fisher combination of cons, chain
+and s_choice with double calibration p = max(p_null_ensemble, p_observed_previous_3_days); all other
+frozen-v1 settings unchanged. Fan components are dropped (also consistent with K6 on frozen-v1).
+This is the single repair iteration; no further method changes are permitted. Final evaluation runs
+once on the still held-out datasets (ETH-Phishing, HI-Medium, LI-Medium; controls PaySim, Elliptic)
+and, for completeness, on the seen datasets.
