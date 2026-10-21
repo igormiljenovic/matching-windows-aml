@@ -69,3 +69,20 @@ Decided on the validation periods of the development datasets only:
 Primary score: `ens_fisher`. Reported alongside: leave-one-out variants (K6), chain only, flat and hash
 nulls (K2), baselines MIDAS-R, Isolation Forest, FlowScope (K1). K4 is taken from the development
 robustness study (docs/results, results/dev_robustness.csv). K5 from the IBM Medium runs.
+
+### 2026-10-21: frozen-v1 result and start of the single repair iteration (approved by the author)
+
+frozen-v1 was evaluated on held-out SAML-D, Tide-HI and Tide-LI (results/final/report.md, kept as
+reported). It failed K1/K3 there: individual components were strong (e.g. SAML-D counterparty
+choice AUPRC 0.31, Tide chains 0.05-0.08) but some component null models were badly miscalibrated on
+normal traffic (up to 40% of normal transactions with p <= 0.001), which dominated the Fisher
+combination. The remaining datasets were not run (benchmark stopped by low system memory).
+
+The single repair iteration permitted by the stopping rule is used now. Consequences:
+- SAML-D, Tide-HI and Tide-LI become **seen** datasets (may inform the repair; reported as seen).
+- Still held out, evaluated exactly once with frozen-v2: XBlock Ethereum phishing, IBM HI-Medium,
+  IBM LI-Medium (main); PaySim, Elliptic (boundary controls). K1/K2 are computed on these.
+- frozen-v1 and frozen-v2 results are both reported.
+- Repair design rule, fixed before any repair result is seen: candidate variants are compared on the
+  validation periods of the six seen datasets by the mean of AUPRC divided by the best candidate's
+  AUPRC on that dataset; the best mean wins; ties (within 2%) go to the simpler variant.
