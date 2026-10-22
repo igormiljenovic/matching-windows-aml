@@ -18,13 +18,59 @@ from __future__ import annotations
 
 import numpy as np
 import polars as pl
-from numba import njit, types
-from numba.typed import Dict
+from numba import njit
 
 
 @njit(cache=True)
-def _simulate(src, fmt, region, members, member_off, out_off, n_regions, alpha, kappa, beta,
-              mu, sigma, seed):
+def _fw_add(tree, i, delta):
+    i += 1
+    while i < len(tree):
+        tree[i] += delta
+        i += i & (-i)
+
+
+@njit(cache=True)
+def _fw_prefix(tree, i):
+    """Sum of positions [0, i)."""
+    s = 0
+    while i > 0:
+        s += tree[i]
+        i -= i & (-i)
+    return s
+
+
+@njit(cache=True)
+def _fw_find(tree, target, log):
+    """Smallest position p with prefix(p + 1) >= target (target >= 1)."""
+    pos = 0
+    step = log
+    while step > 0:
+        nxt = pos + step
+        if nxt < len(tree) and tree[nxt] < target:
+            pos = nxt
+            target -= tree[nxt]
+        step >>= 1
+    return pos
+
+
+@njit(cache=True)
+def _set_insert(table, key):
+    """Open-addressing hash set of positive int64 keys; returns True if the key was new."""
+    mask = len(table) - 1
+    h = (key * 0x9E3779B97F4A7C15) & mask
+    while True:
+        k = table[h]
+        if k == 0:
+            table[h] = key
+            return True
+        if k == key:
+            return False
+        h = (h + 1) & mask
+
+
+@njit(cache=True)
+def _simulate(src, fmt, region, members, member_off, pos_of, out_off, n_regions, alpha, kappa, beta,
+              mu, sigma, seed, table_bits):
     np.random.seed(seed)
     n = len(src)
     dst = np.empty(n, dtype=np.int64)
@@ -32,14 +78,19 @@ def _simulate(src, fmt, region, members, member_off, out_off, n_regions, alpha, 
     n_acc = len(region)
     out_pos = np.zeros(n_acc, dtype=np.int64)          # number of earlier out-transactions per account
     out_slots = np.empty(n, dtype=np.int64)            # CSR by sender: indices of its transactions
-    region_cap = n  # key stride of the per-region receiver lists stored in in_buf
-    in_count = np.zeros(n_regions, dtype=np.int64)
-    in_buf = Dict.empty(key_type=types.int64, value_type=types.int64)  # (region, slot) -> account
+    in_count = np.zeros(n_regions, dtype=np.int64)     # earlier transactions into each region
+    # Fenwick tree over accounts in region order: in-activity of each account; sampling an account
+    # proportionally to it is the same as copying the receiver of a uniformly chosen earlier
+    # transaction into the region
+    tree = np.zeros(n_acc + 1, dtype=np.int64)
+    log = 1
+    while log * 2 <= n_acc:
+        log *= 2
+    pairs = np.zeros(1 << table_bits, dtype=np.int64)
     c_ab = np.zeros((n_regions, n_regions))
     c_a = np.zeros(n_regions)
     c_b_in = np.zeros(n_regions)
     new_total = 0.0
-    pairs = Dict.empty(key_type=types.int64, value_type=types.int64)
     size_b = member_off[1:] - member_off[:-1]
     probs = np.empty(n_regions)
     for i in range(n):
@@ -60,19 +111,19 @@ def _simulate(src, fmt, region, members, member_off, out_off, n_regions, alpha, 
                     B += 1; acc += probs[B]
                 ib = in_count[B]
                 if np.random.random() < ib / (ib + beta * size_b[B]):
-                    v = in_buf[B * region_cap + np.random.randint(ib)]
+                    base = _fw_prefix(tree, member_off[B])
+                    p = _fw_find(tree, base + np.random.randint(ib) + 1, log)
+                    v = members[p]
                 else:
                     v = members[member_off[B] + np.random.randint(size_b[B])]
             if v != u:
                 break
         dst[i] = v
-        key = u * n_acc + v
-        if key not in pairs:
-            pairs[key] = 1
+        if _set_insert(pairs, u * n_acc + v + 1):
             B = region[v]
             c_ab[A, B] += 1.0; c_a[A] += 1.0; c_b_in[B] += 1.0; new_total += 1.0
         Bv = region[v]
-        in_buf[Bv * region_cap + in_count[Bv]] = v
+        _fw_add(tree, pos_of[v], 1)
         in_count[Bv] += 1
         out_slots[out_off[u] + nu] = i
         out_pos[u] = nu + 1
@@ -92,6 +143,7 @@ def simulate_stream(df: pl.DataFrame, region: np.ndarray, *, alpha: float | np.n
     n_regions = int(region.max()) + 1
     order = np.argsort(region, kind="stable")
     members = order.astype(np.int64)
+    pos_of = np.empty(len(region), dtype=np.int64); pos_of[members] = np.arange(len(region))
     member_off = np.concatenate([[0], np.cumsum(np.bincount(region, minlength=n_regions))]).astype(np.int64)
     out_off = np.concatenate([[0], np.cumsum(np.bincount(src, minlength=len(region)))]).astype(np.int64)
     if np.ndim(alpha) == 0:
@@ -99,8 +151,9 @@ def simulate_stream(df: pl.DataFrame, region: np.ndarray, *, alpha: float | np.n
     else:  # per-day alpha (online null): index by the transaction's day
         day = (df["t"] // 1440).to_numpy()
         alpha_arr = np.asarray(alpha, dtype=np.float64)[np.minimum(day, len(alpha) - 1)]
-    dst, amount = _simulate(src, fmt, region.astype(np.int64), members, member_off, out_off, n_regions,
-                            alpha_arr, float(kappa), float(beta), mu, sigma, int(seed))
+    table_bits = max(10, int(np.ceil(np.log2(2 * len(src) + 1))))  # pair set at load factor <= 0.5
+    dst, amount = _simulate(src, fmt, region.astype(np.int64), members, member_off, pos_of, out_off, n_regions,
+                            alpha_arr, float(kappa), float(beta), mu, sigma, int(seed), table_bits)
     return df.with_columns(pl.Series("dst", dst.astype(np.int32)), pl.Series("amount_usd", amount),
                            pl.lit(0, dtype=pl.Int8).alias("label"), pl.lit(None, dtype=pl.Categorical).alias("pattern"),
                            pl.lit(-1, dtype=pl.Int32).alias("attempt"))

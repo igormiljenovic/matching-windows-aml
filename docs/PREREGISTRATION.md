@@ -97,3 +97,11 @@ frozen-v1 settings unchanged. Fan components are dropped (also consistent with K
 This is the single repair iteration; no further method changes are permitted. Final evaluation runs
 once on the still held-out datasets (ETH-Phishing, HI-Medium, LI-Medium; controls PaySim, Elliptic)
 and, for completeness, on the seen datasets.
+
+### 2026-10-22: implementation-only change during the frozen-v2 run
+
+The ensemble runs on XBlock Ethereum (3M accounts) ran out of memory. The simulator's hash maps were
+replaced by an open-addressing pair set and a Fenwick tree that samples receivers with exactly the same
+distribution (proportional to earlier in-activity within the region), and the pass-through ring buffer
+uses int32 indices. The method, its parameters and all outputs' distributions are unchanged (unit tests
+pass); only memory use differs. Completed frozen-v2 runs are kept; missing runs are resumed.

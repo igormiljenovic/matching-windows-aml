@@ -32,8 +32,8 @@ def _pass_through(t, src, dst, logx, mu, sigma, n_acc, window, max_scan, min_d):
     out_score = np.zeros(n)
     in_score = np.zeros(n)
     match = np.full(n, -1, dtype=np.int64)
-    # per-account ring of recent inflow indices (most recent max_scan)
-    ring = np.full((n_acc, max_scan), -1, dtype=np.int64)
+    # per-account ring of recent inflow indices (most recent max_scan); int32 halves the memory
+    ring = np.full((n_acc, max_scan), -1, dtype=np.int32)
     head = np.zeros(n_acc, dtype=np.int64)
     for i in range(n):
         u = src[i]; v = dst[i]
