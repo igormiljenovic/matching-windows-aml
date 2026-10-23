@@ -1,0 +1,145 @@
+{
+  "HI-Small": {
+    "tx": 4487133,
+    "accounts": 422734,
+    "days": 10,
+    "positives": 5166,
+    "rate": 0.0011512919273843677,
+    "level": "tx",
+    "periods": [
+      4,
+      7,
+      10
+    ]
+  },
+  "LI-Small": {
+    "tx": 6119572,
+    "accounts": 576781,
+    "days": 10,
+    "positives": 3562,
+    "rate": 0.0005820668504267945,
+    "level": "tx",
+    "periods": [
+      4,
+      7,
+      10
+    ]
+  },
+  "HI-Medium": {
+    "tx": 29336378,
+    "accounts": 1758597,
+    "days": 16,
+    "positives": 35158,
+    "rate": 0.0011984437888003761,
+    "level": "tx",
+    "periods": [
+      6,
+      11,
+      16
+    ]
+  },
+  "LI-Medium": {
+    "tx": 28752132,
+    "accounts": 1720017,
+    "days": 16,
+    "positives": 16031,
+    "rate": 0.000557558653389599,
+    "level": "tx",
+    "periods": [
+      6,
+      11,
+      16
+    ]
+  },
+  "SAML-D": {
+    "tx": 9504852,
+    "accounts": 855460,
+    "days": 319,
+    "positives": 9873,
+    "rate": 0.0010387326388669703,
+    "level": "tx",
+    "periods": [
+      128,
+      223,
+      319
+    ]
+  },
+  "TransXion": {
+    "tx": 3029131,
+    "accounts": 47526,
+    "days": 364,
+    "positives": 4623,
+    "rate": 0.0015261802807471846,
+    "level": "tx",
+    "periods": [
+      146,
+      255,
+      364
+    ]
+  },
+  "Tide-HI": {
+    "tx": 7589641,
+    "accounts": 27565,
+    "days": 363,
+    "positives": 14269,
+    "rate": 0.0018800625747647352,
+    "level": "tx",
+    "periods": [
+      145,
+      254,
+      363
+    ]
+  },
+  "Tide-LI": {
+    "tx": 7641916,
+    "accounts": 27530,
+    "days": 363,
+    "positives": 7961,
+    "rate": 0.0010417544500620002,
+    "level": "tx",
+    "periods": [
+      145,
+      254,
+      363
+    ]
+  },
+  "ETH-Phishing": {
+    "tx": 13545377,
+    "accounts": 2973489,
+    "days": 1235,
+    "positives": 1165,
+    "rate": 0.0003917956313273733,
+    "level": "account",
+    "periods": [
+      494,
+      864,
+      1235
+    ]
+  },
+  "PaySim": {
+    "tx": 6362620,
+    "accounts": 9073900,
+    "days": 29,
+    "positives": 8213,
+    "rate": 0.001290820448180152,
+    "level": "tx",
+    "periods": [
+      12,
+      20,
+      29
+    ]
+  },
+  "Elliptic": {
+    "tx": 234355,
+    "accounts": 203769,
+    "days": 49,
+    "positives": 4545,
+    "rate": 0.022304668521708405,
+    "level": "account",
+    "periods": [
+      20,
+      34,
+      49
+    ]
+  }
+}
