@@ -128,6 +128,7 @@ def main() -> None:
     ap.add_argument("--beta", type=float, default=0.5)
     ap.add_argument("--tag", default="")
     ap.add_argument("--online", action="store_true", help="daily re-estimation of novelty parameters")
+    ap.add_argument("--no-fans", action="store_true", help="skip fan components (memory; not used by frozen-v2)")
     args = ap.parse_args()
     registry.guard_labels(args.dataset, args.final)
 
@@ -141,7 +142,7 @@ def main() -> None:
     timings = {}
 
     t0 = time.perf_counter()
-    real = nested_scores(df, region, n_acc, fitted, window=window)
+    real = nested_scores(df, region, n_acc, fitted, window=window, fans=not args.no_fans)
     timings["score_real"] = time.perf_counter() - t0
     keep = ["t", "src", "dst", "label", "pattern", "attempt", *COMPONENTS]
     real = real.select(keep)
@@ -155,7 +156,7 @@ def main() -> None:
                               fmt_mu=fitted.fmt_mu, fmt_sigma=fitted.fmt_sigma, seed=1000 + r)
         timings[f"simulate_{r}"] = time.perf_counter() - t0
         t0 = time.perf_counter()
-        s = nested_scores(sim, region, n_acc, fitted, window=window)
+        s = nested_scores(sim, region, n_acc, fitted, window=window, fans=not args.no_fans)
         timings[f"score_sim_{r}"] = time.perf_counter() - t0
         s = s.filter(pl.col("t") >= p.burn_in_end * DAY).select(pl.col("t"), *[pl.col(c).cast(pl.Float32) for c in COMPONENTS])
         # keep at most POOL_CAP / members rows per day from each member (uniform subsample)

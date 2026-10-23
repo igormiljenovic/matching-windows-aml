@@ -111,7 +111,7 @@ def account_lognormal(d: pl.DataFrame, mu_f: np.ndarray, sigma_f: np.ndarray, ka
 
 
 def nested_scores(df: pl.DataFrame, region: np.ndarray, n_acc: int, fitted: Fitted, *, window: int,
-                  timings: dict | None = None, amount_null: str = "fmt") -> pl.DataFrame:
+                  timings: dict | None = None, amount_null: str = "fmt", fans: bool = True) -> pl.DataFrame:
     """All component scores for a time-sorted, self-loop-free stream under a fixed fitted null."""
     timings = {} if timings is None else timings
     t0 = time.perf_counter()
@@ -143,9 +143,12 @@ def nested_scores(df: pl.DataFrame, region: np.ndarray, n_acc: int, fitted: Fitt
     t0 = time.perf_counter()
     d = d.with_columns(pl.Series("cons", np.maximum(s_out, s_in)), pl.Series("chain", chain),
                        pl.Series("chain_len", chain_len), pl.Series("on_cycle", on_cycle))
-    d = fan_scores(d, window, pl.col("alpha_in_row") if fitted.online else fitted.alpha_in)
-    d = d.with_columns(forward_max(d, "s_fan_out", "src", window).alias("fan_out"),
-                       forward_max(d, "s_fan_in", "dst", window).alias("fan_in"))
+    if fans:
+        d = fan_scores(d, window, pl.col("alpha_in_row") if fitted.online else fitted.alpha_in)
+        d = d.with_columns(forward_max(d, "s_fan_out", "src", window).alias("fan_out"),
+                           forward_max(d, "s_fan_in", "dst", window).alias("fan_in"))
+    else:  # memory saving for the largest graph; fan components are not part of frozen-v2
+        d = d.with_columns(pl.lit(0.0).alias("fan_out"), pl.lit(0.0).alias("fan_in"))
     timings["fans"] = time.perf_counter() - t0
     return d
 
