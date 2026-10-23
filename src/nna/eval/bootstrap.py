@@ -23,18 +23,39 @@ def cluster_weights(clusters: np.ndarray, n_boot: int, seed: int = 0) -> np.ndar
     return W
 
 
+def _ap_sorted(y_sorted: np.ndarray, w_sorted: np.ndarray) -> float:
+    """Weighted average precision for rows already sorted by descending (distinct) score.
+
+    Equals sklearn's average_precision_score with sample weights; zero-weight rows contribute nothing.
+    """
+    pos = w_sorted * y_sorted
+    tp = np.cumsum(pos)
+    fp = np.cumsum(w_sorted - pos)
+    total = tp[-1]
+    if total <= 0:
+        return 0.0
+    m = pos > 0
+    return float(np.sum(pos[m] * tp[m] / (tp[m] + fp[m])) / total)
+
+
 def paired_bootstrap(y: np.ndarray, scores: dict[str, np.ndarray], clusters: np.ndarray, *,
                      n_boot: int = 200, seed: int = 0, alpha: float = 0.05) -> dict:
     """Percentile CIs of AUPRC per method and of all pairwise differences."""
     rng = np.random.default_rng(seed)
     jitter = {k: s.astype(np.float64) + rng.uniform(0, 1e-9, len(s)) for k, s in scores.items()}
-    W = cluster_weights(clusters, n_boot, seed)
+    # replicates are drawn exactly as in cluster_weights, but generated one at a time (memory)
+    _, inv = np.unique(clusters, return_inverse=True)
+    n_c = inv.max() + 1
+    rng_w = np.random.default_rng(seed)
+    yf = y.astype(np.float64)
+    order = {k: np.argsort(-s, kind="stable") for k, s in jitter.items()}
+    y_sorted = {k: yf[o] for k, o in order.items()}
+    inv_sorted = {k: inv[o] for k, o in order.items()}
     reps = {k: np.empty(n_boot) for k in scores}
     for b in range(n_boot):
-        w = W[b]
-        keep = w > 0
-        for k, s in jitter.items():
-            reps[k][b] = average_precision_score(y[keep], s[keep], sample_weight=w[keep])
+        mult = np.bincount(rng_w.integers(0, n_c, n_c), minlength=n_c).astype(np.float64)
+        for k in jitter:
+            reps[k][b] = _ap_sorted(y_sorted[k], mult[inv_sorted[k]])
     lo, hi = 100 * alpha / 2, 100 * (1 - alpha / 2)
     out = {"methods": {}, "diffs": {}}
     for k, s in jitter.items():

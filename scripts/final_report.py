@@ -43,7 +43,7 @@ def load_scores(name: str) -> tuple[pl.DataFrame, object]:
         f = R / f"exp_ensemble/{name}_{null}_R20/scores_test.parquet"
         if f.exists():
             e = pl.read_parquet(f)
-            keep = [c for c in e.columns if c.startswith("ens_") and not c.endswith("_p")]
+            keep = [c for c in e.columns if c.startswith(("ens_", "dbl_")) and not c.endswith("_p")]
             if tag:
                 keep = [PRIMARY]
             parts.append(e.select([pl.col(c).alias(c + tag) for c in keep]))
@@ -63,6 +63,8 @@ def to_accounts(d: pl.DataFrame, cols: list[str], name: str) -> tuple[np.ndarray
 
 def evaluate_dataset(name: str) -> dict:
     d, spec = load_scores(name)
+    if PRIMARY not in d.columns:
+        raise FileNotFoundError(f"no ensemble scores for {name}")
     cols = [c for c in d.columns if c not in ("t", "src", "dst", "label")]
     if spec.label_level == "account":
         y, scores, clusters = to_accounts(d, cols, name)
@@ -154,7 +156,7 @@ def main() -> None:
     crit = criteria(results)
     out = R / "final"; out.mkdir(exist_ok=True)
     (out / "criteria.json").write_text(json.dumps({"criteria": crit, "datasets": results}, indent=2))
-    lines = ["# Final benchmark (frozen-v1)\n", "| dataset | role | level | pos | ours (ens_fisher) | 95% CI | best baseline | "
+    lines = ["# Final benchmark (frozen-v2)\n", "| dataset | role | level | pos | ours (dbl_fisher_wo_fans) | 95% CI | best baseline | "
              "baseline AUPRC | diff CI | vs flat | vs hash |", "|" + "---|" * 11]
     for r in results:
         b = r["best_baseline"]; ci = r["ci"][PRIMARY]["ci"]
