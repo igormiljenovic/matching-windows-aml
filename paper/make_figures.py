@@ -2,7 +2,8 @@
 
 Fig. 2  left:  calibration on normal test traffic at alpha = 1e-3 (worst single component under
                null-ensemble calibration vs. the frozen-v2 combined p-value), target band shaded.
-        right: test AUPRC of the frozen-v2 score (nested and flat null) vs. the best baseline.
+        right: test AUPRC divided by the positive rate (chance level) for the frozen-v2 score
+               (nested and flat null) and the best baseline.
 """
 from __future__ import annotations
 
@@ -73,17 +74,20 @@ def main() -> None:
     style(a1, n)
     a1.set_xlabel(r"(a) fraction of normal test traffic with $p \leq 10^{-3}$")
 
-    # right: AUPRC
+    # right: AUPRC relative to chance (the positive rate of the test set)
+    a2.axvline(1.0, color=MUTED, lw=0.6, ls=(0, (2, 2)))
+    a2.text(1.0, -0.45, " chance", fontsize=6.3, color=MUTED, va="top", ha="left")
     for i, d in enumerate(ORDER):
         a = crit[d]["auprc"]; b = crit[d]["best_baseline"]
-        vals = [a[b], a[f"{PRIMARY}_flat"], a[PRIMARY]]
+        chance = crit[d]["positives"] / crit[d]["n"]
+        vals = [a[b] / chance, a[f"{PRIMARY}_flat"] / chance, a[PRIMARY] / chance]
         a2.plot([min(vals), max(vals)], [i, i], color=GRID, lw=1.2, zorder=1)
-        a2.scatter(a[b], i, s=24, marker="D", color=GRAY, edgecolor="white", lw=0.8, zorder=2)
-        a2.scatter(a[f"{PRIMARY}_flat"], i, s=22, marker="^", color=AQUA, edgecolor="white", lw=0.8, zorder=3)
-        a2.scatter(a[PRIMARY], i, s=26, marker="o", color=BLUE, edgecolor="white", lw=0.8, zorder=4)
+        a2.scatter(vals[0], i, s=24, marker="D", color=GRAY, edgecolor="white", lw=0.8, zorder=2)
+        a2.scatter(vals[1], i, s=22, marker="^", color=AQUA, edgecolor="white", lw=0.8, zorder=3)
+        a2.scatter(vals[2], i, s=26, marker="o", color=BLUE, edgecolor="white", lw=0.8, zorder=4)
         lo, hi = crit[d]["ci"][PRIMARY]["ci"]
-        a2.plot([lo, hi], [i, i], color=BLUE, lw=0.9, zorder=3)
-    a2.set_xscale("log"); a2.set_xlim(2e-4, 0.3)
+        a2.plot([lo / chance, hi / chance], [i, i], color=BLUE, lw=0.9, zorder=3)
+    a2.set_xscale("log"); a2.set_xlim(0.4, 250)
     style(a2, n)
     h = [a2.scatter([], [], s=26, marker="o", color=BLUE, label="ours (frozen-v2, nested null; 95% CI)"),
          a2.scatter([], [], s=22, marker="^", color=AQUA, label="ours, flat null"),
@@ -91,7 +95,7 @@ def main() -> None:
          a2.scatter([], [], s=22, marker="s", color=ORANGE, label="worst single component, null-only calibration")]
     fig.legend(handles=h, loc="lower center", bbox_to_anchor=(0.5, 0.93), ncol=4, frameon=False,
                handletextpad=0.2, columnspacing=1.2)
-    a2.set_xlabel("(b) test AUPRC (log scale)")
+    a2.set_xlabel("(b) test AUPRC relative to chance (lift, log scale)")
     for ax in (a1, a2):
         for lab, y in (("held out", 0), ("seen", 3), ("control", 9)):
             ax.text(1.0, y - 0.35, lab, transform=ax.get_yaxis_transform(), ha="right", va="top",
