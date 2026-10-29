@@ -20,9 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 R = ROOT / "results"
 OUT = Path(__file__).with_name("figures")
 PRIMARY = "dbl_fisher_wo_fans"
-# rows top to bottom: held-out main, seen main, boundary controls
-ORDER = ["HI-Medium", "LI-Medium", "ETH-Phishing", "HI-Small", "LI-Small", "SAML-D", "TransXion",
-         "Tide-HI", "Tide-LI", "PaySim", "Elliptic"]
+# rows top to bottom: held-out main, development and seen main, boundary controls
+ORDER = ["HI-Medium", "LI-Medium", "ETH-Phishing", "HI-Small", "LI-Small", "TransXion", "SAML-D",
+         "Tide-HI", "Tide-LI", "PaySim", "Elliptic"]  # same order as Table II
 GROUP_BREAKS = [3, 9]  # separators after these many rows
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 GRAY, INK, MUTED, GRID = "#8a8985", "#0b0b0b", "#52514e", "#e4e3df"
@@ -96,8 +96,8 @@ def main() -> None:
     fig.legend(handles=h, loc="lower center", bbox_to_anchor=(0.5, 0.93), ncol=4, frameon=False,
                handletextpad=0.2, columnspacing=1.2)
     a2.set_xlabel("(b) test AUPRC relative to chance (lift, log scale)")
-    for ax in (a1, a2):
-        for lab, y in (("held out", 0), ("seen", 3), ("control", 9)):
+    for ax in (a1,):  # group labels only where the right edge is empty
+        for lab, y in (("held out", 0), ("dev. / seen", 3), ("control", 9)):
             ax.text(1.0, y - 0.35, lab, transform=ax.get_yaxis_transform(), ha="right", va="top",
                     fontsize=6.3, color=MUTED, style="italic")
     fig.savefig(OUT / "results.pdf", bbox_inches="tight", pad_inches=0.02)

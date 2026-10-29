@@ -55,6 +55,60 @@ def main() -> None:
     out = Path(__file__).with_name("table_results.tex")
     out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(lines))
+    posthoc_table()
+    typology_table()
+
+
+POSTHOC = [("HI-Medium", "HI-Medium"), ("LI-Medium", "LI-Medium"), ("ETH-Phishing", "ETH phishing"), None,
+           ("HI-Small", "HI-Small"), ("LI-Small", "LI-Small"), ("TransXion", "TransXion"), ("SAML-D", "SAML-D"),
+           ("Tide-HI", "Tide-HI"), ("Tide-LI", "Tide-LI")]
+
+
+def posthoc_table() -> None:
+    """Table III: post-hoc analyses (results/posthoc/posthoc.json, scripts/posthoc_revision.py)."""
+    res = json.loads((ROOT / "docs/posthoc_revision.json").read_text())
+    lines = []
+    for row in POSTHOC:
+        if row is None:
+            lines.append(r"\midrule")
+            continue
+        key, name = row
+        r = res[key]; a = r["auprc"]
+        best = max(a[k] for k in ("raw_cons", "raw_chain", "ens_chain", "ens_choice_only"))
+        comp = [num(a[k]) for k in ("raw_cons", "raw_chain", "ens_chain", "ens_choice_only")]
+        comp = [rf"\textbf{{{c}}}" if a[k] == best and best > a[PRIMARY] else c
+                for c, k in zip(comp, ("raw_cons", "raw_chain", "ens_chain", "ens_choice_only"))]
+        b = r["bh_q0.1"]
+        bh_cell = "--" if b is None else f"{b['v2']['alerts']}/{b['v2']['true']}"
+        lines.append(" & ".join([name, num(a[PRIMARY]), num(a["recent_only"]), num(a["rule"]), *comp,
+                                 num(a["dbl_fisher"]), bh_cell]) + r" \\")
+    out = Path(__file__).with_name("table_posthoc.tex")
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print("\n".join(lines))
+
+
+TYPOLOGIES = ["STACK", "CYCLE", "RANDOM", "GATHER-SCATTER", "SCATTER-GATHER", "FAN-OUT", "BIPARTITE", "FAN-IN"]
+
+
+def typology_table() -> None:
+    """Table IV: share of laundering attempts with at least one transaction in the top 1% (held-out IBM)."""
+    import csv
+    vals = {}
+    for d in ("HI-Medium", "LI-Medium"):
+        with open(ROOT / f"results/exp_ensemble/{d}_metis64_R20/typology_test.csv", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r["score"] == PRIMARY:
+                    vals[(d, r["pattern"])] = (float(r["attempt_det"]), float(r["txn_recall"]), int(r["attempts"]))
+    lines = []
+    for t in TYPOLOGIES:
+        cells = [t.lower()]
+        for d in ("HI-Medium", "LI-Medium"):
+            det, rec, n = vals[(d, t)]
+            cells += [f"{100 * det:.0f}", f"{100 * rec:.0f}", str(n)]
+        lines.append(" & ".join(cells) + r" \\")
+    out = Path(__file__).with_name("table_typology.tex")
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print("\n".join(lines))
 
 
 if __name__ == "__main__":
