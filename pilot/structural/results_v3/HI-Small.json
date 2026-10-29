@@ -1,0 +1,560 @@
+{
+  "dataset": "HI-Small",
+  "members": 20,
+  "periods": [
+    4,
+    7,
+    10
+  ],
+  "val": {
+    "struct_metis": {
+      "auprc": 0.014040649810084346,
+      "r@1%": 0.23647294589178355
+    },
+    "struct_metis_ens": {
+      "auprc": 0.009923783260175772,
+      "r@1%": 0.1730126920507682
+    },
+    "struct_flat": {
+      "auprc": 0.015708829648000095,
+      "r@1%": 0.24114896459585838
+    }
+  },
+  "test": {
+    "struct_metis": {
+      "auprc": 0.008303564423874855,
+      "r@1%": 0.12257200267916946
+    },
+    "struct_metis_ens": {
+      "auprc": 0.0054589330672971444,
+      "r@1%": 0.09979906229068988
+    },
+    "struct_flat": {
+      "auprc": 0.00875956210499098,
+      "r@1%": 0.11855324849296718
+    }
+  },
+  "test_tx": {
+    "v2": {
+      "auprc": 0.1187352368175311,
+      "r@1%": 0.2652377762893503
+    },
+    "struct_metis": {
+      "auprc": 0.00837085761806337,
+      "r@1%": 0.12926992632283993
+    },
+    "acat_metis": {
+      "auprc": 0.06905645998428589,
+      "r@1%": 0.30073677160080375
+    },
+    "minp_metis": {
+      "auprc": 0.06732802302492334,
+      "r@1%": 0.2913596784996651
+    },
+    "fisher_metis": {
+      "auprc": 0.09188828651985366,
+      "r@1%": 0.3322170127260549
+    },
+    "struct_metis_ens": {
+      "auprc": 0.005337599803320302,
+      "r@1%": 0.10448760884125921
+    },
+    "acat_metis_ens": {
+      "auprc": 0.03694016514998214,
+      "r@1%": 0.26590756865371734
+    },
+    "minp_metis_ens": {
+      "auprc": 0.035776261540088616,
+      "r@1%": 0.2625586068318821
+    },
+    "fisher_metis_ens": {
+      "auprc": 0.049241911340456475,
+      "r@1%": 0.28064300066979236
+    },
+    "struct_flat": {
+      "auprc": 0.008885949822490176,
+      "r@1%": 0.12056262558606833
+    },
+    "acat_flat": {
+      "auprc": 0.06851832294600257,
+      "r@1%": 0.29805760214333554
+    },
+    "minp_flat": {
+      "auprc": 0.06726720052343681,
+      "r@1%": 0.290020093770931
+    },
+    "fisher_flat": {
+      "auprc": 0.08409665566788684,
+      "r@1%": 0.3275284661754856
+    }
+  },
+  "bh_q0.1": {
+    "v2": {
+      "alerts": 4,
+      "true": 4
+    },
+    "acat_metis": {
+      "alerts": 4,
+      "true": 4
+    },
+    "acat_metis_ens": {
+      "alerts": 482,
+      "true": 34
+    },
+    "acat_flat": {
+      "alerts": 20,
+      "true": 4
+    }
+  },
+  "test_account": {
+    "v2": {
+      "auprc": 0.14860979696056312,
+      "r@1%": 0.19775070290534208
+    },
+    "struct_metis": {
+      "auprc": 0.023333729068977186,
+      "r@1%": 0.09137769447047797
+    },
+    "acat_metis": {
+      "auprc": 0.1111193774009188,
+      "r@1%": 0.2057169634489222
+    },
+    "minp_metis": {
+      "auprc": 0.10890100727958131,
+      "r@1%": 0.20290534208059982
+    },
+    "fisher_metis": {
+      "auprc": 0.13046373032067032,
+      "r@1%": 0.23477038425492033
+    },
+    "struct_metis_ens": {
+      "auprc": 0.017862119235497503,
+      "r@1%": 0.07450796626054358
+    },
+    "acat_metis_ens": {
+      "auprc": 0.0674671521124424,
+      "r@1%": 0.19728209934395502
+    },
+    "minp_metis_ens": {
+      "auprc": 0.06579068894853674,
+      "r@1%": 0.1991565135895033
+    },
+    "fisher_metis_ens": {
+      "auprc": 0.08394363195208969,
+      "r@1%": 0.20196813495782567
+    },
+    "struct_flat": {
+      "auprc": 0.023154615341018942,
+      "r@1%": 0.08341143392689784
+    },
+    "acat_flat": {
+      "auprc": 0.11379658562702392,
+      "r@1%": 0.20618556701030927
+    },
+    "minp_flat": {
+      "auprc": 0.11179646525467918,
+      "r@1%": 0.20384254920337394
+    },
+    "fisher_flat": {
+      "auprc": 0.12419452347988369,
+      "r@1%": 0.22914714151827553
+    },
+    "_positives": 2134,
+    "_accounts": 361361
+  },
+  "typology_test": [
+    {
+      "pattern": "BIPARTITE",
+      "attempt_det": 0.5294117647058824,
+      "txn_recall": 0.24630467571644044,
+      "attempts": 17,
+      "score": "acat_metis"
+    },
+    {
+      "pattern": "CYCLE",
+      "attempt_det": 0.8333333333333334,
+      "txn_recall": 0.7944444444444444,
+      "attempts": 30,
+      "score": "acat_metis"
+    },
+    {
+      "pattern": "FAN-IN",
+      "attempt_det": 0.375,
+      "txn_recall": 0.18587962962962964,
+      "attempts": 24,
+      "score": "acat_metis"
+    },
+    {
+      "pattern": "FAN-OUT",
+      "attempt_det": 0.5652173913043478,
+      "txn_recall": 0.31616632160110425,
+      "attempts": 23,
+      "score": "acat_metis"
+    },
+    {
+      "pattern": "GATHER-SCATTER",
+      "attempt_det": 0.6666666666666666,
+      "txn_recall": 0.3967619986850756,
+      "attempts": 39,
+      "score": "acat_metis"
+    },
+    {
+      "pattern": "RANDOM",
+      "attempt_det": 0.8095238095238095,
+      "txn_recall": 0.7777777777777777,
+      "attempts": 21,
+      "score": "acat_metis"
+    },
+    {
+      "pattern": "SCATTER-GATHER",
+      "attempt_det": 0.5172413793103449,
+      "txn_recall": 0.21937243790692065,
+      "attempts": 29,
+      "score": "acat_metis"
+    },
+    {
+      "pattern": "STACK",
+      "attempt_det": 0.7916666666666666,
+      "txn_recall": 0.5398525207735734,
+      "attempts": 24,
+      "score": "acat_metis"
+    },
+    {
+      "pattern": "BIPARTITE",
+      "attempt_det": 0.5882352941176471,
+      "txn_recall": 0.36313474107591753,
+      "attempts": 17,
+      "score": "fisher_flat"
+    },
+    {
+      "pattern": "CYCLE",
+      "attempt_det": 0.9,
+      "txn_recall": 0.8111111111111111,
+      "attempts": 30,
+      "score": "fisher_flat"
+    },
+    {
+      "pattern": "FAN-IN",
+      "attempt_det": 0.4166666666666667,
+      "txn_recall": 0.23275462962962964,
+      "attempts": 24,
+      "score": "fisher_flat"
+    },
+    {
+      "pattern": "FAN-OUT",
+      "attempt_det": 0.5652173913043478,
+      "txn_recall": 0.36464803312629396,
+      "attempts": 23,
+      "score": "fisher_flat"
+    },
+    {
+      "pattern": "GATHER-SCATTER",
+      "attempt_det": 0.6923076923076923,
+      "txn_recall": 0.4135155442847751,
+      "attempts": 39,
+      "score": "fisher_flat"
+    },
+    {
+      "pattern": "RANDOM",
+      "attempt_det": 0.8571428571428571,
+      "txn_recall": 0.8253968253968254,
+      "attempts": 21,
+      "score": "fisher_flat"
+    },
+    {
+      "pattern": "SCATTER-GATHER",
+      "attempt_det": 0.6551724137931034,
+      "txn_recall": 0.38500388500388505,
+      "attempts": 29,
+      "score": "fisher_flat"
+    },
+    {
+      "pattern": "STACK",
+      "attempt_det": 0.8333333333333334,
+      "txn_recall": 0.5724734086576192,
+      "attempts": 24,
+      "score": "fisher_flat"
+    },
+    {
+      "pattern": "BIPARTITE",
+      "attempt_det": 0.5882352941176471,
+      "txn_recall": 0.3161890397184515,
+      "attempts": 17,
+      "score": "fisher_metis"
+    },
+    {
+      "pattern": "CYCLE",
+      "attempt_det": 0.9,
+      "txn_recall": 0.8277777777777777,
+      "attempts": 30,
+      "score": "fisher_metis"
+    },
+    {
+      "pattern": "FAN-IN",
+      "attempt_det": 0.375,
+      "txn_recall": 0.23680555555555557,
+      "attempts": 24,
+      "score": "fisher_metis"
+    },
+    {
+      "pattern": "FAN-OUT",
+      "attempt_det": 0.5217391304347826,
+      "txn_recall": 0.3519668737060041,
+      "attempts": 23,
+      "score": "fisher_metis"
+    },
+    {
+      "pattern": "GATHER-SCATTER",
+      "attempt_det": 0.6923076923076923,
+      "txn_recall": 0.4344604113834883,
+      "attempts": 39,
+      "score": "fisher_metis"
+    },
+    {
+      "pattern": "RANDOM",
+      "attempt_det": 0.8571428571428571,
+      "txn_recall": 0.8253968253968254,
+      "attempts": 21,
+      "score": "fisher_metis"
+    },
+    {
+      "pattern": "SCATTER-GATHER",
+      "attempt_det": 0.6206896551724138,
+      "txn_recall": 0.3425371084853843,
+      "attempts": 29,
+      "score": "fisher_metis"
+    },
+    {
+      "pattern": "STACK",
+      "attempt_det": 0.875,
+      "txn_recall": 0.6050105474447579,
+      "attempts": 24,
+      "score": "fisher_metis"
+    },
+    {
+      "pattern": "BIPARTITE",
+      "attempt_det": 0.47058823529411764,
+      "txn_recall": 0.27854449472096526,
+      "attempts": 17,
+      "score": "fisher_metis_ens"
+    },
+    {
+      "pattern": "CYCLE",
+      "attempt_det": 0.9,
+      "txn_recall": 0.8111111111111111,
+      "attempts": 30,
+      "score": "fisher_metis_ens"
+    },
+    {
+      "pattern": "FAN-IN",
+      "attempt_det": 0.375,
+      "txn_recall": 0.19837962962962963,
+      "attempts": 24,
+      "score": "fisher_metis_ens"
+    },
+    {
+      "pattern": "FAN-OUT",
+      "attempt_det": 0.4782608695652174,
+      "txn_recall": 0.29623878536922016,
+      "attempts": 23,
+      "score": "fisher_metis_ens"
+    },
+    {
+      "pattern": "GATHER-SCATTER",
+      "attempt_det": 0.5897435897435898,
+      "txn_recall": 0.34765192072884377,
+      "attempts": 39,
+      "score": "fisher_metis_ens"
+    },
+    {
+      "pattern": "RANDOM",
+      "attempt_det": 0.8095238095238095,
+      "txn_recall": 0.7777777777777777,
+      "attempts": 21,
+      "score": "fisher_metis_ens"
+    },
+    {
+      "pattern": "SCATTER-GATHER",
+      "attempt_det": 0.5517241379310345,
+      "txn_recall": 0.26872036009967043,
+      "attempts": 29,
+      "score": "fisher_metis_ens"
+    },
+    {
+      "pattern": "STACK",
+      "attempt_det": 0.7916666666666666,
+      "txn_recall": 0.4825106941060888,
+      "attempts": 24,
+      "score": "fisher_metis_ens"
+    },
+    {
+      "pattern": "BIPARTITE",
+      "attempt_det": 0.35294117647058826,
+      "txn_recall": 0.3006535947712418,
+      "attempts": 17,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "CYCLE",
+      "attempt_det": 0.16666666666666666,
+      "txn_recall": 0.1003968253968254,
+      "attempts": 30,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "FAN-IN",
+      "attempt_det": 0.2916666666666667,
+      "txn_recall": 0.21805555555555556,
+      "attempts": 24,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "FAN-OUT",
+      "attempt_det": 0.2608695652173913,
+      "txn_recall": 0.19927536231884058,
+      "attempts": 23,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "GATHER-SCATTER",
+      "attempt_det": 0.3333333333333333,
+      "txn_recall": 0.25575279421433267,
+      "attempts": 39,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "RANDOM",
+      "attempt_det": 0.2857142857142857,
+      "txn_recall": 0.23809523809523808,
+      "attempts": 21,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "SCATTER-GATHER",
+      "attempt_det": 0.3103448275862069,
+      "txn_recall": 0.22413793103448276,
+      "attempts": 29,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "STACK",
+      "attempt_det": 0.25,
+      "txn_recall": 0.07420276482776483,
+      "attempts": 24,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "BIPARTITE",
+      "attempt_det": 0.35294117647058826,
+      "txn_recall": 0.2491830065359477,
+      "attempts": 17,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "CYCLE",
+      "attempt_det": 0.43333333333333335,
+      "txn_recall": 0.2646031746031746,
+      "attempts": 30,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "FAN-IN",
+      "attempt_det": 0.2916666666666667,
+      "txn_recall": 0.21805555555555556,
+      "attempts": 24,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "FAN-OUT",
+      "attempt_det": 0.2608695652173913,
+      "txn_recall": 0.15217391304347827,
+      "attempts": 23,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "GATHER-SCATTER",
+      "attempt_det": 0.38461538461538464,
+      "txn_recall": 0.2919249553864939,
+      "attempts": 39,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "RANDOM",
+      "attempt_det": 0.42857142857142855,
+      "txn_recall": 0.31519274376417233,
+      "attempts": 21,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "SCATTER-GATHER",
+      "attempt_det": 0.3793103448275862,
+      "txn_recall": 0.19903109342764516,
+      "attempts": 29,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "STACK",
+      "attempt_det": 0.3333333333333333,
+      "txn_recall": 0.08877783096533097,
+      "attempts": 24,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "BIPARTITE",
+      "attempt_det": 0.47058823529411764,
+      "txn_recall": 0.2021870286576169,
+      "attempts": 17,
+      "score": "v2"
+    },
+    {
+      "pattern": "CYCLE",
+      "attempt_det": 0.8,
+      "txn_recall": 0.7611111111111111,
+      "attempts": 30,
+      "score": "v2"
+    },
+    {
+      "pattern": "FAN-IN",
+      "attempt_det": 0.25,
+      "txn_recall": 0.0650462962962963,
+      "attempts": 24,
+      "score": "v2"
+    },
+    {
+      "pattern": "FAN-OUT",
+      "attempt_det": 0.4782608695652174,
+      "txn_recall": 0.25493443754313316,
+      "attempts": 23,
+      "score": "v2"
+    },
+    {
+      "pattern": "GATHER-SCATTER",
+      "attempt_det": 0.5384615384615384,
+      "txn_recall": 0.23378181647412413,
+      "attempts": 39,
+      "score": "v2"
+    },
+    {
+      "pattern": "RANDOM",
+      "attempt_det": 0.6666666666666666,
+      "txn_recall": 0.634920634920635,
+      "attempts": 21,
+      "score": "v2"
+    },
+    {
+      "pattern": "SCATTER-GATHER",
+      "attempt_det": 0.4827586206896552,
+      "txn_recall": 0.21771461297323366,
+      "attempts": 29,
+      "score": "v2"
+    },
+    {
+      "pattern": "STACK",
+      "attempt_det": 0.75,
+      "txn_recall": 0.5300589000424526,
+      "attempts": 24,
+      "score": "v2"
+    }
+  ],
+  "runtime_s": 224.18821668624878
+}

@@ -1,0 +1,271 @@
+{
+  "dataset": "LI-Small",
+  "members": 10,
+  "periods": [
+    4,
+    7,
+    10
+  ],
+  "val": {
+    "struct_metis": {
+      "auprc": 0.0022288818265159445,
+      "r@1%": 0.11459265890778872
+    },
+    "struct_flat": {
+      "auprc": 0.001969820823235433,
+      "r@1%": 0.10832587287376902
+    }
+  },
+  "test": {
+    "struct_metis": {
+      "auprc": 0.0014354625763520214,
+      "r@1%": 0.052385406922357346
+    },
+    "struct_flat": {
+      "auprc": 0.0014682527582270124,
+      "r@1%": 0.052385406922357346
+    }
+  },
+  "v2_matched": 1.0,
+  "test_combined": {
+    "v2": {
+      "auprc": 0.04469038228205577,
+      "r@1%": 0.16557530402245088
+    },
+    "v2+struct_metis": {
+      "auprc": 0.011453916145257394,
+      "r@1%": 0.15434985968194576
+    },
+    "v2+struct_flat": {
+      "auprc": 0.00972496452922212,
+      "r@1%": 0.1421889616463985
+    }
+  },
+  "typology_test": [
+    {
+      "pattern": "BIPARTITE",
+      "attempt_det": 0.0,
+      "txn_recall": 0.0,
+      "attempts": 8,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "CYCLE",
+      "attempt_det": 0.1,
+      "txn_recall": 0.025,
+      "attempts": 10,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "FAN-IN",
+      "attempt_det": 0.0,
+      "txn_recall": 0.0,
+      "attempts": 6,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "FAN-OUT",
+      "attempt_det": 0.0,
+      "txn_recall": 0.0,
+      "attempts": 10,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "GATHER-SCATTER",
+      "attempt_det": 0.0,
+      "txn_recall": 0.0,
+      "attempts": 8,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "RANDOM",
+      "attempt_det": 0.2857142857142857,
+      "txn_recall": 0.07142857142857142,
+      "attempts": 7,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "SCATTER-GATHER",
+      "attempt_det": 0.3333333333333333,
+      "txn_recall": 0.2857142857142857,
+      "attempts": 9,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "STACK",
+      "attempt_det": 0.25,
+      "txn_recall": 0.14423076923076922,
+      "attempts": 8,
+      "score": "struct_flat"
+    },
+    {
+      "pattern": "BIPARTITE",
+      "attempt_det": 0.0,
+      "txn_recall": 0.0,
+      "attempts": 8,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "CYCLE",
+      "attempt_det": 0.1,
+      "txn_recall": 0.025,
+      "attempts": 10,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "FAN-IN",
+      "attempt_det": 0.0,
+      "txn_recall": 0.0,
+      "attempts": 6,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "FAN-OUT",
+      "attempt_det": 0.1,
+      "txn_recall": 0.08,
+      "attempts": 10,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "GATHER-SCATTER",
+      "attempt_det": 0.0,
+      "txn_recall": 0.0,
+      "attempts": 8,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "RANDOM",
+      "attempt_det": 0.2857142857142857,
+      "txn_recall": 0.07142857142857142,
+      "attempts": 7,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "SCATTER-GATHER",
+      "attempt_det": 0.3333333333333333,
+      "txn_recall": 0.2857142857142857,
+      "attempts": 9,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "STACK",
+      "attempt_det": 0.375,
+      "txn_recall": 0.2692307692307692,
+      "attempts": 8,
+      "score": "struct_metis"
+    },
+    {
+      "pattern": "BIPARTITE",
+      "attempt_det": 0.75,
+      "txn_recall": 0.21964285714285714,
+      "attempts": 8,
+      "score": "v2"
+    },
+    {
+      "pattern": "CYCLE",
+      "attempt_det": 0.7,
+      "txn_recall": 0.7,
+      "attempts": 10,
+      "score": "v2"
+    },
+    {
+      "pattern": "FAN-IN",
+      "attempt_det": 0.16666666666666666,
+      "txn_recall": 0.08333333333333333,
+      "attempts": 6,
+      "score": "v2"
+    },
+    {
+      "pattern": "FAN-OUT",
+      "attempt_det": 0.4,
+      "txn_recall": 0.1519047619047619,
+      "attempts": 10,
+      "score": "v2"
+    },
+    {
+      "pattern": "GATHER-SCATTER",
+      "attempt_det": 0.5,
+      "txn_recall": 0.1794011544011544,
+      "attempts": 8,
+      "score": "v2"
+    },
+    {
+      "pattern": "RANDOM",
+      "attempt_det": 0.8571428571428571,
+      "txn_recall": 0.8571428571428571,
+      "attempts": 7,
+      "score": "v2"
+    },
+    {
+      "pattern": "SCATTER-GATHER",
+      "attempt_det": 0.7777777777777778,
+      "txn_recall": 0.3847985347985348,
+      "attempts": 9,
+      "score": "v2"
+    },
+    {
+      "pattern": "STACK",
+      "attempt_det": 0.75,
+      "txn_recall": 0.5477564102564103,
+      "attempts": 8,
+      "score": "v2"
+    },
+    {
+      "pattern": "BIPARTITE",
+      "attempt_det": 0.375,
+      "txn_recall": 0.11785714285714285,
+      "attempts": 8,
+      "score": "v2+struct_metis"
+    },
+    {
+      "pattern": "CYCLE",
+      "attempt_det": 0.7,
+      "txn_recall": 0.7,
+      "attempts": 10,
+      "score": "v2+struct_metis"
+    },
+    {
+      "pattern": "FAN-IN",
+      "attempt_det": 0.0,
+      "txn_recall": 0.0,
+      "attempts": 6,
+      "score": "v2+struct_metis"
+    },
+    {
+      "pattern": "FAN-OUT",
+      "attempt_det": 0.4,
+      "txn_recall": 0.2442857142857143,
+      "attempts": 10,
+      "score": "v2+struct_metis"
+    },
+    {
+      "pattern": "GATHER-SCATTER",
+      "attempt_det": 0.375,
+      "txn_recall": 0.09967532467532467,
+      "attempts": 8,
+      "score": "v2+struct_metis"
+    },
+    {
+      "pattern": "RANDOM",
+      "attempt_det": 0.8571428571428571,
+      "txn_recall": 0.8035714285714286,
+      "attempts": 7,
+      "score": "v2+struct_metis"
+    },
+    {
+      "pattern": "SCATTER-GATHER",
+      "attempt_det": 0.5555555555555556,
+      "txn_recall": 0.44403744403744405,
+      "attempts": 9,
+      "score": "v2+struct_metis"
+    },
+    {
+      "pattern": "STACK",
+      "attempt_det": 0.75,
+      "txn_recall": 0.4753205128205128,
+      "attempts": 8,
+      "score": "v2+struct_metis"
+    }
+  ],
+  "runtime_s": 143.0970320701599
+}

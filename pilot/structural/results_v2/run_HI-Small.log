@@ -1,0 +1,155 @@
+/home/user/Desktop/nested-null-aml/pilot/structural/structural_pilot_v2.py:100: UserWarning: Sortedness of columns cannot be checked when 'by' groups provided
+  m = r.join_asof(ge.sort("v"), on="v", by=["day", "key"], strategy="forward")
+7s
+  metis member 10 51s
+  metis member 11 55s
+  metis member 12 59s
+  metis member 13 62s
+  metis member 14 66s
+  metis member 15 70s
+  metis member 16 74s
+  metis member 17 78s
+  metis member 18 82s
+  metis member 19 86s
+  flat member 0 113s
+  flat member 1 117s
+  flat member 2 120s
+  flat member 3 124s
+  flat member 4 128s
+  flat member 5 131s
+  flat member 6 135s
+  flat member 7 138s
+  flat member 8 142s
+  flat member 9 146s
+  flat member 10 149s
+  flat member 11 153s
+  flat member 12 157s
+  flat member 13 160s
+  flat member 14 164s
+  flat member 15 167s
+  flat member 16 171s
+  flat member 17 175s
+  flat member 18 178s
+  flat member 19 182s
+{
+ "dataset": "HI-Small",
+ "members": 20,
+ "periods": [
+  4,
+  7,
+  10
+ ],
+ "val": {
+  "struct_metis": {
+   "auprc": 0.009923783260175772,
+   "r@1%": 0.1730126920507682
+  },
+  "struct_flat": {
+   "auprc": 0.010322651884567925,
+   "r@1%": 0.20440881763527055
+  }
+ },
+ "test": {
+  "struct_metis": {
+   "auprc": 0.0054589330672971444,
+   "r@1%": 0.09979906229068988
+  },
+  "struct_flat": {
+   "auprc": 0.004650476733464143,
+   "r@1%": 0.06028131279303416
+  }
+ },
+ "test_tx": {
+  "v2": {
+   "auprc": 0.1187352368175311,
+   "r@1%": 0.2652377762893503
+  },
+  "struct_metis": {
+   "auprc": 0.005337599803320302,
+   "r@1%": 0.10448760884125921
+  },
+  "acat_metis": {
+   "auprc": 0.03694016514998214,
+   "r@1%": 0.26590756865371734
+  },
+  "minp_metis": {
+   "auprc": 0.035776261540088616,
+   "r@1%": 0.2625586068318821
+  },
+  "fisher_metis": {
+   "auprc": 0.049241911340456475,
+   "r@1%": 0.28064300066979236
+  },
+  "struct_flat": {
+   "auprc": 0.004686177481827746,
+   "r@1%": 0.061620897521768254
+  },
+  "acat_flat": {
+   "auprc": 0.023961122798940235,
+   "r@1%": 0.18151373074346952
+  },
+  "minp_flat": {
+   "auprc": 0.023283815414359754,
+   "r@1%": 0.17950435365036838
+  },
+  "fisher_flat": {
+   "auprc": 0.029751526848325598,
+   "r@1%": 0.23643670462156732
+  }
+ },
+ "bh_q0.1": {
+  "v2": {
+   "alerts": 4,
+   "true": 4
+  },
+  "acat_metis": {
+   "alerts": 482,
+   "true": 34
+  },
+  "acat_flat": {
+   "alerts": 702,
+   "true": 56
+  }
+ },
+ "test_account": {
+  "v2": {
+   "auprc": 0.14860979696056312,
+   "r@1%": 0.19775070290534208
+  },
+  "struct_metis": {
+   "auprc": 0.017862119235497503,
+   "r@1%": 0.07450796626054358
+  },
+  "acat_metis": {
+   "auprc": 0.0674671521124424,
+   "r@1%": 0.19728209934395502
+  },
+  "minp_metis": {
+   "auprc": 0.06579068894853674,
+   "r@1%": 0.1991565135895033
+  },
+  "fisher_metis": {
+   "auprc": 0.08394363195208969,
+   "r@1%": 0.20196813495782567
+  },
+  "struct_flat": {
+   "auprc": 0.01667719933063989,
+   "r@1%": 0.05435801312089972
+  },
+  "acat_flat": {
+   "auprc": 0.05127041589805566,
+   "r@1%": 0.16307403936269915
+  },
+  "minp_flat": {
+   "auprc": 0.049818672216440346,
+   "r@1%": 0.16494845360824742
+  },
+  "fisher_flat": {
+   "auprc": 0.06066635283011213,
+   "r@1%": 0.16729147141518275
+  },
+  "_positives": 2134,
+  "_accounts": 361361
+ },
+ "runtime_s": 205.72124695777893
+}

@@ -1,0 +1,76 @@
+/home/user/Desktop/nested-null-aml/pilot/structural/structural_pilot.py:100: UserWarning: Sortedness of columns cannot be checked when 'by' groups provided
+  m = r.join_asof(ge.sort("v"), on="v", by=["day", "key"], strategy="forward")
+ 67s
+  flat member 0 87s
+  flat member 1 92s
+  flat member 2 97s
+  flat member 3 102s
+  flat member 4 107s
+  flat member 5 112s
+  flat member 6 117s
+  flat member 7 122s
+  flat member 8 127s
+  flat member 9 132s
+{
+ "dataset": "LI-Small",
+ "members": 10,
+ "periods": [
+  4,
+  7,
+  10
+ ],
+ "val": {
+  "struct_metis": {
+   "auprc": 0.0022288818265159445,
+   "r@1%": 0.11459265890778872
+  },
+  "struct_flat": {
+   "auprc": 0.001969820823235433,
+   "r@1%": 0.10832587287376902
+  }
+ },
+ "test": {
+  "struct_metis": {
+   "auprc": 0.0014354625763520214,
+   "r@1%": 0.052385406922357346
+  },
+  "struct_flat": {
+   "auprc": 0.0014682527582270124,
+   "r@1%": 0.052385406922357346
+  }
+ },
+ "v2_matched": 1.0,
+ "test_combined": {
+  "v2": {
+   "auprc": 0.04469038228205577,
+   "r@1%": 0.16557530402245088
+  },
+  "v2+struct_metis": {
+   "auprc": 0.011453916145257394,
+   "r@1%": 0.15434985968194576
+  },
+  "v2+struct_flat": {
+   "auprc": 0.00972496452922212,
+   "r@1%": 0.1421889616463985
+  }
+ },
+ "runtime_s": 143.0970320701599
+}
+shape: (32, 5)
+┌────────────────┬─────────────┬────────────┬──────────┬─────────────────┐
+│ pattern        ┆ attempt_det ┆ txn_recall ┆ attempts ┆ score           │
+│ ---            ┆ ---         ┆ ---        ┆ ---      ┆ ---             │
+│ cat            ┆ f64         ┆ f64        ┆ u32      ┆ str             │
+╞════════════════╪═════════════╪════════════╪══════════╪═════════════════╡
+│ BIPARTITE      ┆ 0.0         ┆ 0.0        ┆ 8        ┆ struct_flat     │
+│ BIPARTITE      ┆ 0.0         ┆ 0.0        ┆ 8        ┆ struct_metis    │
+│ BIPARTITE      ┆ 0.75        ┆ 0.219643   ┆ 8        ┆ v2              │
+│ BIPARTITE      ┆ 0.375       ┆ 0.117857   ┆ 8        ┆ v2+struct_metis │
+│ CYCLE          ┆ 0.1         ┆ 0.025      ┆ 10       ┆ struct_flat     │
+│ …              ┆ …           ┆ …          ┆ …        ┆ …               │
+│ SCATTER-GATHER ┆ 0.555556    ┆ 0.444037   ┆ 9        ┆ v2+struct_metis │
+│ STACK          ┆ 0.25        ┆ 0.144231   ┆ 8        ┆ struct_flat     │
+│ STACK          ┆ 0.375       ┆ 0.269231   ┆ 8        ┆ struct_metis    │
+│ STACK          ┆ 0.75        ┆ 0.547756   ┆ 8        ┆ v2              │
+│ STACK          ┆ 0.75        ┆ 0.475321   ┆ 8        ┆ v2+struct_metis │
+└────────────────┴─────────────┴────────────┴──────────┴─────────────────┘

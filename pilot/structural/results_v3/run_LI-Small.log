@@ -1,0 +1,199 @@
+/home/user/Desktop/nested-null-aml/pilot/structural/structural_pilot_v3.py:95: UserWarning: Sortedness of columns cannot be checked when 'by' groups provided
+  m = r.join_asof(ge.sort("v"), on="v", by=["day", "key"], strategy="forward")
+77s
+  metis member 10 83s
+  metis member 11 89s
+  metis member 12 95s
+  metis member 13 101s
+  metis member 14 107s
+  metis member 15 112s
+  metis member 16 118s
+  metis member 17 124s
+  metis member 18 130s
+  metis member 19 135s
+  flat member 0 185s
+  flat member 1 191s
+  flat member 2 197s
+  flat member 3 204s
+  flat member 4 210s
+  flat member 5 216s
+  flat member 6 222s
+  flat member 7 228s
+  flat member 8 234s
+  flat member 9 241s
+  flat member 10 248s
+  flat member 11 255s
+  flat member 12 261s
+  flat member 13 267s
+  flat member 14 273s
+  flat member 15 278s
+  flat member 16 284s
+  flat member 17 290s
+  flat member 18 296s
+  flat member 19 301s
+{
+ "dataset": "LI-Small",
+ "members": 20,
+ "periods": [
+  4,
+  7,
+  10
+ ],
+ "val": {
+  "struct_metis": {
+   "auprc": 0.0029456426011292723,
+   "r@1%": 0.11459265890778872
+  },
+  "struct_metis_ens": {
+   "auprc": 0.0019327388199686943,
+   "r@1%": 0.09221128021486123
+  },
+  "struct_flat": {
+   "auprc": 0.0028793007405674316,
+   "r@1%": 0.12264995523724262
+  }
+ },
+ "test": {
+  "struct_metis": {
+   "auprc": 0.002037914781456233,
+   "r@1%": 0.09635173058933583
+  },
+  "struct_metis_ens": {
+   "auprc": 0.0013219928907578019,
+   "r@1%": 0.050514499532273154
+  },
+  "struct_flat": {
+   "auprc": 0.0018661100124338387,
+   "r@1%": 0.0823199251637044
+  }
+ },
+ "test_tx": {
+  "v2": {
+   "auprc": 0.04469038228205577,
+   "r@1%": 0.16557530402245088
+  },
+  "struct_metis": {
+   "auprc": 0.0020594668406013344,
+   "r@1%": 0.09728718428437792
+  },
+  "acat_metis": {
+   "auprc": 0.017971404327990055,
+   "r@1%": 0.186155285313377
+  },
+  "minp_metis": {
+   "auprc": 0.018032388535382544,
+   "r@1%": 0.17773620205799812
+  },
+  "fisher_metis": {
+   "auprc": 0.01855585381534414,
+   "r@1%": 0.19083255378858746
+  },
+  "struct_metis_ens": {
+   "auprc": 0.0013287713171340003,
+   "r@1%": 0.04957904583723106
+  },
+  "acat_metis_ens": {
+   "auprc": 0.006324657565079558,
+   "r@1%": 0.13096351730589337
+  },
+  "minp_metis_ens": {
+   "auprc": 0.006135590957237056,
+   "r@1%": 0.12909260991580918
+  },
+  "fisher_metis_ens": {
+   "auprc": 0.007883126531018095,
+   "r@1%": 0.1244153414405987
+  },
+  "struct_flat": {
+   "auprc": 0.0018901002256566867,
+   "r@1%": 0.0832553788587465
+  },
+  "acat_flat": {
+   "auprc": 0.01873804577347531,
+   "r@1%": 0.17586529466791395
+  },
+  "minp_flat": {
+   "auprc": 0.018805895054859415,
+   "r@1%": 0.16931711880261927
+  },
+  "fisher_flat": {
+   "auprc": 0.01776998461555865,
+   "r@1%": 0.1796071094480823
+  }
+ },
+ "bh_q0.1": {
+  "v2": {
+   "alerts": 0,
+   "true": 0
+  },
+  "acat_metis": {
+   "alerts": 26,
+   "true": 3
+  },
+  "acat_metis_ens": {
+   "alerts": 543,
+   "true": 28
+  },
+  "acat_flat": {
+   "alerts": 26,
+   "true": 3
+  }
+ },
+ "test_account": {
+  "v2": {
+   "auprc": 0.05584414931411941,
+   "r@1%": 0.1054481546572935
+  },
+  "struct_metis": {
+   "auprc": 0.010761197104805156,
+   "r@1%": 0.08611599297012303
+  },
+  "acat_metis": {
+   "auprc": 0.033733907924831164,
+   "r@1%": 0.11364967779730521
+  },
+  "minp_metis": {
+   "auprc": 0.03367036630149868,
+   "r@1%": 0.11013473930872876
+  },
+  "fisher_metis": {
+   "auprc": 0.03457682976934019,
+   "r@1%": 0.14235500878734622
+  },
+  "struct_metis_ens": {
+   "auprc": 0.008617436851995118,
+   "r@1%": 0.0626830697129467
+  },
+  "acat_metis_ens": {
+   "auprc": 0.019655828457096434,
+   "r@1%": 0.11657879320445226
+  },
+  "minp_metis_ens": {
+   "auprc": 0.019221503602578748,
+   "r@1%": 0.12126537785588752
+  },
+  "fisher_metis_ens": {
+   "auprc": 0.02200753497519129,
+   "r@1%": 0.11482132396016403
+  },
+  "struct_flat": {
+   "auprc": 0.01012064128118833,
+   "r@1%": 0.08260105448154657
+  },
+  "acat_flat": {
+   "auprc": 0.034038908665530714,
+   "r@1%": 0.11657879320445226
+  },
+  "minp_flat": {
+   "auprc": 0.033978644610949967,
+   "r@1%": 0.11189220855301699
+  },
+  "fisher_flat": {
+   "auprc": 0.033742647847786356,
+   "r@1%": 0.13649677797305212
+  },
+  "_positives": 1707,
+  "_accounts": 492701
+ },
+ "runtime_s": 350.896116733551
+}

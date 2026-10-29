@@ -24,7 +24,7 @@ ISO_USD = {"USD": 1.0, "EUR": 1.08, "GBP": 1.27, "CHF": 1.13, "JPY": 0.0066, "HK
 
 
 def finalize(df: pl.DataFrame, name: str, account_labels: pl.DataFrame | None = None) -> pl.DataFrame:
-    """df needs: t (minutes, any origin), src_key, dst_key, amount_usd, fmt, label, pattern."""
+    """df needs: t (minutes, any origin), src_key, dst_key, amount_usd, fmt, label, pattern (optional: attempt)."""
     keys = pl.concat([df["src_key"].cast(pl.Utf8), df["dst_key"].cast(pl.Utf8)]).unique().sort()
     k2i = pl.DataFrame({"key": keys, "id": np.arange(len(keys), dtype=np.int32)})
     out = (
@@ -35,7 +35,7 @@ def finalize(df: pl.DataFrame, name: str, account_labels: pl.DataFrame | None = 
         .select(pl.col("t").cast(pl.Int64), "src", "dst", pl.col("amount_usd").cast(pl.Float64),
                 pl.col("fmt").cast(pl.Utf8).cast(pl.Categorical), pl.col("label").cast(pl.Int8),
                 pl.col("pattern").cast(pl.Utf8).cast(pl.Categorical),
-                pl.lit(-1, dtype=pl.Int32).alias("attempt"))
+                pl.col("attempt").cast(pl.Int32) if "attempt" in df.columns else pl.lit(-1, dtype=pl.Int32).alias("attempt"))
         .sort("t", maintain_order=True)
     )
     PROCESSED.mkdir(parents=True, exist_ok=True)
@@ -124,3 +124,31 @@ def eth_phishing() -> pl.DataFrame:
                        "fmt": "eth", "label": 0, "pattern": None})
     acc = pl.DataFrame({"key": [n for n, _ in labels], "label": [y for _, y in labels]})
     return finalize(df, "eth_phishing", account_labels=acc)
+
+
+# AMLSim / AMLGentex alert type ids (modelType of SAR transactions)
+AMLGENTEX_TYPES = {1: "FAN-OUT", 2: "FAN-IN", 3: "CYCLE", 4: "BIPARTITE", 5: "STACK", 6: "RANDOM",
+                   7: "SCATTER-GATHER", 8: "GATHER-SCATTER"}
+
+
+def amlgentex(name: str) -> pl.DataFrame:
+    """AMLGentex transaction log (data/raw/amlgentex/<name>/tx_log.parquet), account-to-account transfers only.
+
+    Income from outside the bank ('source') and spending outside it ('sink') are single pseudo-accounts
+    in the log and are dropped, as are the initial balances. The log has daily steps; transactions of a
+    step are spread uniformly over its 1440 minutes in generator order, which keeps causal order.
+    """
+    raw = pl.read_parquet(RAW / "amlgentex" / name / "tx_log.parquet")
+    d = raw.filter((pl.col("type") != "INITALBALANCE") & (pl.col("nameOrig") >= 0) & (pl.col("nameDest") >= 0)
+                   & (pl.col("bankOrig") != "source") & (pl.col("bankDest") != "sink"))
+    d = d.with_columns(pl.int_range(pl.len()).over("step").alias("_i"), pl.len().over("step").alias("_n"))
+    sar = pl.col("isSAR") == 1
+    df = d.select(
+        (pl.col("step").cast(pl.Int64) * 1440 + (pl.col("_i") * 1440 // pl.col("_n"))).alias("t"),
+        pl.col("nameOrig").cast(pl.Utf8).alias("src_key"), pl.col("nameDest").cast(pl.Utf8).alias("dst_key"),
+        pl.col("amount").alias("amount_usd"), pl.col("type").cast(pl.Utf8).alias("fmt"),
+        pl.col("isSAR").alias("label"),
+        pl.when(sar).then(pl.col("modelType").replace_strict(AMLGENTEX_TYPES, default=None)).alias("pattern"),
+        pl.when(sar).then(pl.col("patternID")).otherwise(-1).alias("attempt"),
+    )
+    return finalize(df, f"amlgentex_{name}")

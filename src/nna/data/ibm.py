@@ -157,8 +157,12 @@ def prepare_ibm_schema(trans_path: Path, out_dir: Path, name: str, *, patterns_p
 
 
 def prepare_ibm_schema_lazy(trans_path: Path, out_dir: Path, name: str, *, patterns_path: Path | None = None,
-                            ts_format: str = "%Y/%m/%d %H:%M", base_currency: str = "US Dollar") -> None:
-    """Memory-bounded variant of prepare_ibm_schema for the 30M+ row splits (streaming engine)."""
+                            ts_format: str = "%Y/%m/%d %H:%M", base_currency: str = "US Dollar",
+                            sort_output: bool = True) -> None:
+    """Memory-bounded variant of prepare_ibm_schema for the 30M+ row splits (streaming engine).
+
+    sort_output=False keeps <name>.unsorted.parquet instead of sorting all rows in memory (the 180M-row
+    Large splits are sorted per time segment later, see scripts/v3/segment_large.py)."""
     lf = pl.scan_csv(trans_path, has_header=True, new_columns=RAW_COLUMNS,
                      schema_overrides={"from_bank": pl.Utf8, "to_bank": pl.Utf8})
     cross = (lf.filter(pl.col("payment_currency") != pl.col("receiving_currency"))
@@ -198,8 +202,9 @@ def prepare_ibm_schema_lazy(trans_path: Path, out_dir: Path, name: str, *, patte
                    pl.col("pattern").cast(pl.Categorical), pl.col("attempt").fill_null(-1).cast(pl.Int32)))
     tmp = out_dir / f"{name}.unsorted.parquet"
     out.sink_parquet(tmp, compression="zstd")
-    pl.read_parquet(tmp).sort("t", maintain_order=True).write_parquet(out_dir / f"{name}.parquet", compression="zstd")
-    tmp.unlink()
+    if sort_output:
+        pl.read_parquet(tmp).sort("t", maintain_order=True).write_parquet(out_dir / f"{name}.parquet", compression="zstd")
+        tmp.unlink()
     k2i.write_parquet(out_dir / f"{name}_accounts.parquet", compression="zstd")
     pl.DataFrame({"currency": list(rates), "usd_per_unit": list(rates.values())}).write_csv(out_dir / f"{name}_fx.csv")
 

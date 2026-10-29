@@ -47,6 +47,16 @@ DATASETS: dict[str, Spec] = {
 }
 
 
+# v3 evaluation (new held-out data): time segments of the IBM Large splits (scripts/v3/segment_large.py)
+for _f in sorted(PROCESSED.glob("ibm_*-Large_s*.parquet")):
+    _split, _seg = _f.stem[len("ibm_"):].rsplit("_s", 1)
+    DATASETS[f"{_split}-s{_seg}"] = Spec(_f.stem)
+# v3 evaluation: AMLGentex datasets generated with scripts/v3/generate_amlgentex.sh
+for _f in sorted(PROCESSED.glob("amlgentex_*.parquet")):
+    if not _f.stem.endswith("_accounts"):
+        DATASETS["AMLGentex-" + _f.stem[len("amlgentex_"):]] = Spec(_f.stem)
+
+
 def periods_for(df: pl.DataFrame, coverage: float = 0.995, fractions=(0.4, 0.3, 0.3)) -> Periods:
     """Split the active span (fewest leading days holding `coverage` of transactions) 40/30/30."""
     day = (df["t"] // DAY).to_numpy()
