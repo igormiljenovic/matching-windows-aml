@@ -19,6 +19,7 @@ from sklearn.metrics import average_precision_score
 
 from nna.eval.protocol import DAY
 from nna.scoring.cases import HUB, RHO, WINDOW_DAYS, build_cases, rerank
+from nna.scoring.combine import acat
 
 R = Path("results")
 PRIMARY = "dbl_fisher_wo_fans"
@@ -45,7 +46,7 @@ def load(name: str) -> pl.DataFrame:
     p2 = np.clip(np.nan_to_num(t[f"{PRIMARY}_p"].to_numpy().astype(np.float64), nan=1.0), 1e-300, 1.0)
     ps = np.clip(np.minimum(1.0, 2 * np.minimum(t["p1"].fill_null(1.0).to_numpy(), t["p2"].fill_null(1.0).to_numpy())), 1e-300, 1.0)
     return t.with_columns(pl.Series("s_v2", np.nan_to_num(t[PRIMARY].to_numpy().astype(np.float64), nan=0.0, posinf=1e300)),
-                          pl.Series("s_v3", -np.log(p2) - np.log(ps))).drop("p1", "p2", PRIMARY, f"{PRIMARY}_p")
+                          pl.Series("s_v3", -np.log(p2) - np.log(ps)), pl.Series("s_cauchy", acat(np.column_stack([p2, ps])))).drop("p1", "p2", PRIMARY, f"{PRIMARY}_p")
 
 
 def order_of(score: np.ndarray) -> np.ndarray:
@@ -69,7 +70,7 @@ def attempts_found(att: np.ndarray, y: np.ndarray, pos: np.ndarray, n_rows: int)
     return len(np.unique(att[(pos < n_rows) & (y == 1) & (att >= 0)]))
 
 
-def analyse(name: str, rho: float, window_days: int, hub: int, stat: str = "tpm") -> dict:
+def analyse(name: str, rho: float, window_days: int, hub: int, stat: str = "tpm", first_stage: str = "v3") -> dict:
     d = load(name)
     y = d["label"].to_numpy().astype(np.int8)
     day = d["day"].to_numpy().astype(np.int64)
@@ -79,11 +80,12 @@ def analyse(name: str, rho: float, window_days: int, hub: int, stat: str = "tpm"
     s_v2, s_v3 = d["s_v2"].to_numpy(), d["s_v3"].to_numpy()
     n_acc = int(max(src.max(), dst.max()) + 1)
     first = int(day.min())
-    c = build_cases(day, src, dst, s_v3, n_acc, first, rho=rho, hub=hub, window_days=window_days, stat=stat)
+    s_first = d[f"s_{first_stage}"].to_numpy()
+    c = build_cases(day, src, dst, s_first, n_acc, first, rho=rho, hub=hub, window_days=window_days, stat=stat)
     mask, case, n_case = c["mask"], c["case"], c["n_case"]
 
     pos_v2, pos_v3 = positions(order_of(s_v2)), positions(order_of(s_v3))
-    pos_v4 = rerank(c["t_row"], s_v3)
+    pos_v4 = rerank(c["t_row"], s_first)
     # B2: the plain two-tier list, top K of v2 and then v3
     top_v2 = pos_v2 < B2_K
     pos_b2 = positions(np.lexsort((np.where(top_v2, pos_v2, pos_v3), ~top_v2)))
@@ -154,15 +156,16 @@ def main() -> None:
     ap.add_argument("--window-days", type=int, default=WINDOW_DAYS)
     ap.add_argument("--hub", type=int, default=HUB)
     ap.add_argument("--stat", default="tpm", choices=["tpm", "bj"], help="tpm is the statistic of gate G1; bj only for the allowed iteration and the choice of variant")
+    ap.add_argument("--first-stage", default="v3", choices=["v3", "cauchy", "v2"], help="v3 is the score of gate G1; the others only for exploration")
     ap.add_argument("--datasets", nargs="*", default=IBM + OTHER + SLOW)
     args = ap.parse_args()
     rows = {}
     for n in args.datasets:
         if locate(n)[0].exists() and locate(n)[1].exists():
-            rows[n] = analyse(n, args.rho, args.window_days, args.hub, args.stat)
+            rows[n] = analyse(n, args.rho, args.window_days, args.hub, args.stat, args.first_stage)
         else:
             print(f"-- {n}: not available yet")
-    tag = f"{args.stat}_rho{args.rho:g}_H{args.window_days}_hub{args.hub}"
+    tag = f"{args.first_stage}_{args.stat}_rho{args.rho:g}_H{args.window_days}_hub{args.hub}"
     out = R / "v4" / "e5"
     out.mkdir(parents=True, exist_ok=True)
     g = gate(rows)
