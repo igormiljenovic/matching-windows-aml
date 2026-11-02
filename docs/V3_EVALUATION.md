@@ -142,3 +142,16 @@ Limits: strata are not pure (48 h can mean 2 h or 40 h), segmentation turns some
 | AMLGentex-100k-s1 | 0.1034; 0.0103; 0.0024 | n/a | n/a | in |
 
 The share of p-values is computed on unlabelled rows, and labels cannot prove those rows normal. v2 leaves the pre-registered K3 band on segments with disturbed traffic (higher new-edge share), and BH floods coincide with them. On AMLGentex the band holds at 1e-3, but the share below 1e-6 is far above nominal, which fits its false BH alerts. Structural p-values are anti-conservative in the tail, the probable cause of the v3 BH alarms (not established).
+
+### Why AMLGentex looks as it does (`scripts/v4/e1_audit.py`)
+
+The adapter of the frozen v3 evaluation spreads the transactions of each daily step over the day in the order of the generator, and the generator writes the alert transactions after all normal ones. **So nearly all positives of the frozen AMLGentex datasets fall into the last hour of the day, which leaks the label to anything that sees the time of day or hourly bursts.** The frozen results stay as they are; this is a limitation of them. Audit on small datasets of the same template (10k accounts instead of 100k), the same dataset in generator order and in random order within each step:
+
+| dataset | test positives | last hour of the day, positives / normal: generator order | the same: random order | MIDAS-R AUPRC, generator -> random | isolation forest | v2 | v2 R@1% (random) | raw fan_in AUPRC (random) | normal model `mutual` in v2's top 1% |
+|---|---|---|---|---|---|---|---|---|---|
+| e1-10k-s0 | 159 | 94% / 3% | 4% / 4% | 0.0389 -> 0.0217 | 0.0134 -> 0.0068 | 0.0124 -> 0.0120 | 0.006 | 0.0336 | 86% of top, 9% of all |
+| e1-10k-s1 | 191 | 100% / 3% | 4% / 4% | 0.0261 -> 0.0174 | 0.0165 -> 0.0081 | 0.0146 -> 0.0148 | 0.000 | 0.0516 | 87% of top, 9% of all |
+| e1-10k-s2 | 160 | 100% / 3% | 3% / 4% | 0.0412 -> 0.0169 | 0.0223 -> 0.0083 | 0.0106 -> 0.0099 | 0.000 | 0.0637 | 84% of top, 8% of all |
+
+- The rule fixed before the first run called the win of MIDAS-R "largely an artefact" at a drop of at least 50%. The drop is 33-59% (mean 46%), so it is **partly** an artefact: MIDAS-R stays ahead of v2 with the random order, but by far less than the 4-5 times of the frozen result. This was not measured at 100k accounts.
+- v2 is unaffected by the order, and its recall stays below chance, so that weakness is real. Its top 1% is filled by the normal model `mutual` (a loan repaid with exactly the same amount), which looks like a perfect pass-through flow. The laundering of this generator shows mainly in new counterparties and fan-in.

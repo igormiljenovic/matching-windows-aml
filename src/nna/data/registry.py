@@ -55,6 +55,12 @@ for _f in sorted(PROCESSED.glob("ibm_*-Large_s*.parquet")):
 for _f in sorted(PROCESSED.glob("amlgentex_*.parquet")):
     if not _f.stem.endswith("_accounts"):
         DATASETS["AMLGentex-" + _f.stem[len("amlgentex_"):]] = Spec(_f.stem)
+# v4 evaluation (docs/PLAN_v4.md): new datasets. Their stream files hold no labels; the labels are in a separate file
+# that only the final evaluation reads (nna.data.adapters.seal). Kind: "tx" or "eth" (account labels, real data).
+for _f in sorted(PROCESSED.glob("fresh_*.parquet")):
+    if not _f.stem.endswith(("_accounts", "_labels")):
+        _kind, _name = _f.stem[len("fresh_"):].split("_", 1)
+        DATASETS[f"F-{_name}"] = Spec(_f.stem, label_level="account" if _kind == "eth" else "tx", synthetic=_kind != "eth")
 # v4 development (docs/PLAN_v4.md, E2): seen datasets with a changed tempo of the attempts (scripts/v4/exp_stretch.py)
 for _f in sorted(PROCESSED.glob("stretch_*.parquet")):
     _base, _tag = _f.stem[len("stretch_"):].rsplit("_", 1)

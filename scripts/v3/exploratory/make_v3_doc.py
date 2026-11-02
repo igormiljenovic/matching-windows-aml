@@ -121,6 +121,21 @@ def tempo() -> str:
     return table(["group", *[f"share {s}" for s in strata], *[f"v2 {s}" for s in (*strata, 'all')], *[f"v3 {s}" for s in (*strata, 'all')]], rows)
 
 
+def adapter_order() -> str:
+    """E1 of docs/PLAN_v4.md; only the datasets already audited."""
+    rows = []
+    for f in sorted((R / "v4" / "e1").glob("e1-10k-s*.json")):
+        n = f.stem
+        r = json.loads(f.read_text())
+        a, b = r[f"AMLGentex-{n}"], r[f"AMLGentex-{n}-shuf"]
+        ma, mb = a["metrics"], b["metrics"]
+        pv = "dbl_fisher_wo_fans"
+        rows.append([n, ma["_pos"], f"{100 * a['time']['pos_in_last_hour']:.0f}% / {100 * a['time']['neg_in_last_hour']:.0f}%", f"{100 * b['time']['pos_in_last_hour']:.0f}% / {100 * b['time']['neg_in_last_hour']:.0f}%",
+                     f"{ma['midas_r']['auprc']:.4f} -> {mb['midas_r']['auprc']:.4f}", f"{ma['iforest']['auprc']:.4f} -> {mb['iforest']['auprc']:.4f}", f"{ma[pv]['auprc']:.4f} -> {mb[pv]['auprc']:.4f}",
+                     f"{mb[pv]['r@1%']:.3f}", f"{mb['fan_in']['auprc']:.4f}", f"{100 * b['top']['models']['n:mutual']['share_of_top']:.0f}% of top, {100 * b['top']['models']['n:mutual']['share_of_all']:.0f}% of all"])
+    return table(["dataset", "test positives", "last hour of the day, positives / normal: generator order", "the same: random order", "MIDAS-R AUPRC, generator -> random", "isolation forest", "v2", "v2 R@1% (random)", "raw fan_in AUPRC (random)", "normal model `mutual` in v2's top 1%"], rows)
+
+
 def decomposition() -> str:
     t = {r["dataset"]: r for r in json.loads((EX / "diag_tempo.json").read_text())}
     S = ("fast", "slow", "first", "none")
@@ -211,12 +226,21 @@ Limits: strata are not pure (48 h can mean 2 h or 40 h), segmentation turns some
 {calibration}
 
 The share of p-values is computed on unlabelled rows, and labels cannot prove those rows normal. v2 leaves the pre-registered K3 band on segments with disturbed traffic (higher new-edge share), and BH floods coincide with them. On AMLGentex the band holds at 1e-3, but the share below 1e-6 is far above nominal, which fits its false BH alerts. Structural p-values are anti-conservative in the tail, the probable cause of the v3 BH alarms (not established).
+
+### Why AMLGentex looks as it does (`scripts/v4/e1_audit.py`)
+
+The adapter of the frozen v3 evaluation spreads the transactions of each daily step over the day in the order of the generator, and the generator writes the alert transactions after all normal ones. **So nearly all positives of the frozen AMLGentex datasets fall into the last hour of the day, which leaks the label to anything that sees the time of day or hourly bursts.** The frozen results stay as they are; this is a limitation of them. Audit on small datasets of the same template (10k accounts instead of 100k), the same dataset in generator order and in random order within each step:
+
+{adapter_order}
+
+- The rule fixed before the first run called the win of MIDAS-R "largely an artefact" at a drop of at least 50%. The drop is 33-59% (mean 46%), so it is **partly** an artefact: MIDAS-R stays ahead of v2 with the random order, but by far less than the 4-5 times of the frozen result. This was not measured at 100k accounts.
+- v2 is unaffected by the order, and its recall stays below chance, so that weakness is real. Its top 1% is filled by the normal model `mutual` (a loan repaid with exactly the same amount), which looks like a perfect pass-through flow. The laundering of this generator shows mainly in new counterparties and fan-in.
 """
 
 
 def main() -> None:
     E = load()
-    text = TEMPLATE.format(families=families(E), answers=answers(E), all_results=all_results(E), attempts=attempts(), tempo=tempo(), decomposition=decomposition(), calibration=calibration())
+    text = TEMPLATE.format(families=families(E), answers=answers(E), all_results=all_results(E), attempts=attempts(), tempo=tempo(), decomposition=decomposition(), calibration=calibration(), adapter_order=adapter_order())
     Path("docs/V3_EVALUATION.md").write_text(text, encoding="utf-8")
     print(f"written, {len(text)} characters")
 

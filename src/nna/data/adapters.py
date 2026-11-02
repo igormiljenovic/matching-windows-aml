@@ -1,6 +1,7 @@
 """Adapters from raw benchmark files to the unified schema of nna.data.registry."""
 from __future__ import annotations
 
+import json
 import pickle
 from pathlib import Path
 
@@ -131,7 +132,7 @@ AMLGENTEX_TYPES = {1: "FAN-OUT", 2: "FAN-IN", 3: "CYCLE", 4: "BIPARTITE", 5: "ST
                    7: "SCATTER-GATHER", 8: "GATHER-SCATTER"}
 
 
-def amlgentex(name: str, order: str = "generator", out_name: str | None = None) -> pl.DataFrame:
+def _amlgentex_frame(name: str, order: str) -> pl.DataFrame:
     """AMLGentex transaction log (data/raw/amlgentex/<name>/tx_log.parquet), account-to-account transfers only.
 
     Income from outside the bank ('source') and spending outside it ('sink') are single pseudo-accounts
@@ -148,7 +149,7 @@ def amlgentex(name: str, order: str = "generator", out_name: str | None = None) 
     rank = pl.int_range(pl.len()).shuffle(seed=0) if order == "shuffled" else pl.int_range(pl.len())
     d = d.with_columns(rank.over("step").alias("_i"), pl.len().over("step").alias("_n"))
     sar = pl.col("isSAR") == 1
-    df = d.select(
+    return d.select(
         (pl.col("step").cast(pl.Int64) * 1440 + (pl.col("_i") * 1440 // pl.col("_n"))).alias("t"),
         pl.col("nameOrig").cast(pl.Utf8).alias("src_key"), pl.col("nameDest").cast(pl.Utf8).alias("dst_key"),
         pl.col("amount").alias("amount_usd"), pl.col("type").cast(pl.Utf8).alias("fmt"),
@@ -156,4 +157,69 @@ def amlgentex(name: str, order: str = "generator", out_name: str | None = None) 
         pl.when(sar).then(pl.col("modelType").replace_strict(AMLGENTEX_TYPES, default=None)).alias("pattern"),
         pl.when(sar).then(pl.col("patternID")).otherwise(-1).alias("attempt"),
     )
-    return finalize(df, f"amlgentex_{out_name or name}")
+
+
+def amlgentex(name: str, order: str = "generator", out_name: str | None = None) -> pl.DataFrame:
+    return finalize(_amlgentex_frame(name, order), f"amlgentex_{out_name or name}")
+
+
+def seal(df: pl.DataFrame, name: str) -> pl.DataFrame:
+    """Keep the labels of a new dataset out of its stream (docs/PLAN_v4.md, rule 3): the stream file gets label 0, no
+    pattern and no attempt; label, pattern and attempt go, row by row, to <name>_labels.parquet."""
+    df.select("label", "pattern", "attempt").write_parquet(PROCESSED / f"{name}_labels.parquet", compression="zstd")
+    out = df.with_columns(pl.lit(0, dtype=pl.Int8).alias("label"), pl.lit(None, dtype=df["pattern"].dtype).alias("pattern"), pl.lit(-1, dtype=pl.Int32).alias("attempt"))
+    out.write_parquet(PROCESSED / f"{name}.parquet", compression="zstd")
+    return out
+
+
+def tide_generated(name: str, directory: Path) -> pl.DataFrame:
+    """A new dataset from the Tide generator (same conversion as tide()), with attempts from generated_patterns.json,
+    matched by sender, receiver and minute. Sealed: see seal()."""
+    raw = pl.read_csv(directory / "generated_transactions.csv", infer_schema_length=0)
+    raw = raw.filter(pl.col("edge_type") == "transaction")
+    missing = set(raw["currency"].unique()) - ISO_USD.keys()
+    if missing:
+        raise ValueError(f"no USD rate for {sorted(missing)}")
+    meta = json.loads((directory / "generated_patterns.json").read_text())["patterns"]
+    pat = pl.DataFrame([{"src_key": x["src"], "dst_key": x["dest"], "minute": x["timestamp"][:16], "attempt": i, "ptype": p["pattern_type"]}
+                        for i, p in enumerate(meta) for x in p["transactions"]],
+                       schema={"src_key": pl.Utf8, "dst_key": pl.Utf8, "minute": pl.Utf8, "attempt": pl.Int32, "ptype": pl.Utf8}).unique(["src_key", "dst_key", "minute"])
+    df = raw.select(
+        _minutes(pl.col("timestamp").str.slice(0, 19).str.strptime(pl.Datetime, "%Y-%m-%d %H:%M:%S")).alias("t"),
+        pl.col("src").alias("src_key"), pl.col("dest").alias("dst_key"), pl.col("timestamp").str.slice(0, 16).alias("minute"),
+        (pl.col("amount").cast(pl.Float64) * pl.col("currency").replace_strict(ISO_USD)).alias("amount_usd"),
+        pl.col("transaction_type").alias("fmt"), (pl.col("is_fraudulent") == "True").cast(pl.Int8).alias("label"),
+    ).join(pat, on=["src_key", "dst_key", "minute"], how="left", maintain_order="left")
+    df = df.with_columns(pl.when(pl.col("label") == 1).then(pl.col("attempt")).otherwise(None).fill_null(-1).alias("attempt"),
+                         pl.when(pl.col("label") == 1).then(pl.col("ptype").fill_null("FRAUD")).alias("pattern")).drop("minute", "ptype")
+    stem = f"fresh_tx_{name}"
+    return seal(finalize(df, stem), stem)
+
+
+def amlgentex_fresh(name: str) -> pl.DataFrame:
+    """A new AMLGentex dataset (data/raw/amlgentex/<name>/) in random order within each step (E1). Sealed: see seal()."""
+    stem = f"fresh_tx_{name}"
+    return seal(finalize(_amlgentex_frame(name, "shuffled"), stem), stem)
+
+
+def eth_stream(name: str, files: list[Path]) -> pl.DataFrame:
+    """A new real dataset from daily files of AWS Public Blockchain (Ethereum transactions): successful transfers with a
+    value above zero, native ether only (no tokens, no internal transfers), in chain order. Account labels are added only
+    at the final evaluation (seal_account_labels)."""
+    d = (pl.scan_parquet(files).select("block_number", "transaction_index", "block_timestamp", "from_address", "to_address", "value", "receipt_status")
+         .filter((pl.col("value") > 0) & (pl.col("receipt_status") == 1) & pl.col("to_address").is_not_null()
+                 & (pl.col("from_address") != pl.col("to_address"))).sort("block_number", "transaction_index").collect(engine="streaming"))
+    df = d.select(_minutes(pl.col("block_timestamp")).alias("t"), pl.col("from_address").str.to_lowercase().alias("src_key"),
+                  pl.col("to_address").str.to_lowercase().alias("dst_key"), (pl.col("value") / 1e18).alias("amount_usd"),
+                  pl.lit("eth").alias("fmt"), pl.lit(0, dtype=pl.Int8).alias("label"), pl.lit(None, dtype=pl.Utf8).alias("pattern"))
+    return finalize(df, f"fresh_eth_{name}")
+
+
+def seal_account_labels(name: str, addresses: list[str]) -> Path:
+    """Final evaluation only: account labels of a real dataset, from a list of addresses."""
+    stem = f"fresh_eth_{name}"
+    acc = pl.read_parquet(PROCESSED / f"{stem}_accounts.parquet")
+    lab = pl.DataFrame({"key": sorted({a.strip().lower() for a in addresses})}).with_columns(pl.lit(1, dtype=pl.Int8).alias("label"))
+    out = PROCESSED / f"{stem}_account_labels.parquet"
+    acc.join(lab, on="key", how="inner").select("id", "label").write_parquet(out)
+    return out
