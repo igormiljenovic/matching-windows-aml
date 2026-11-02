@@ -129,6 +129,7 @@ def main() -> None:
     ap.add_argument("--tag", default="")
     ap.add_argument("--online", action="store_true", help="daily re-estimation of novelty parameters")
     ap.add_argument("--no-fans", action="store_true", help="skip fan components (memory; not used by frozen-v2)")
+    ap.add_argument("--save-val", action="store_true", help="also write scores_val.parquet (v4 development only)")
     args = ap.parse_args()
     registry.guard_labels(args.dataset, args.final)
 
@@ -216,6 +217,9 @@ def main() -> None:
         typology_recall(real, list(COMBOS), "test", 0.01, p).write_csv(out / "typology_test.csv")
     real.filter(period_of(pl.col("t"), p) == "test").select(
         "t", "src", "dst", "label", "pattern", *COMBOS, f"{PRIMARY}_p").write_parquet(out / "scores_test.parquet")
+    if args.save_val:  # the v4 development data; everything above is unchanged by this flag
+        real.filter(period_of(pl.col("t"), p) == "val").select(
+            "t", "src", "dst", "label", "pattern", "attempt", *COMBOS, f"{PRIMARY}_p").write_parquet(out / "scores_val.parquet")
     (out / "run.json").write_text(json.dumps({"args": vars(args), "timings": timings, "alpha": fitted.alpha,
                                               "alpha_in": fitted.alpha_in}, indent=2))
     print("runtime (s):", {k: round(v, 1) for k, v in timings.items()})
