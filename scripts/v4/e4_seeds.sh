@@ -13,5 +13,6 @@ for d in HI-Small LI-Small TransXion; do
     bash scripts/run.sh scripts/exp_ensemble.py --dataset "$d" --final --regions metis --members 20 --no-fans --tag "_$tag" "$@" > "$LOG/$d.$tag.log" 2>&1 || echo "FAILED $d $tag"
   done
 done
-bash scripts/run.sh scripts/v4/e4_report.py
+# the report needs the frozen metrics, which only the laptop has
+[ -f results/exp_ensemble/HI-Small_metis64_R20/metrics_test.csv ] && bash scripts/run.sh scripts/v4/e4_report.py
 echo "[$(date '+%F %H:%M')] e4 done"

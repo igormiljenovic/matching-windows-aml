@@ -8,8 +8,8 @@ combinations, which need no calibration of their inputs. The list of methods is 
 Reciprocal rank fusion (Cormack et al., SIGIR 2009): score = sum_k 1 / (c + rank_k), c = 60. It rewards rows that are high in
 several lists. Ranks over the whole period, ties share the best rank. Labels are used only to measure.
 
-Usage (from the repository root): bash scripts/run.sh scripts/v4/e10_fusion.py [DATASET ...]
-Output: results/v4/e10/fusion.json and tables on stdout.
+Usage (from the repository root): bash scripts/run.sh scripts/v4/e10_fusion.py [--suffix S] [DATASET ...]
+Output: results/v4/e10/fusion<S>.json and tables on stdout.
 """
 from __future__ import annotations
 
@@ -95,7 +95,11 @@ def metrics(y: np.ndarray, s: np.ndarray) -> dict:
 
 
 def main() -> None:
-    names = sys.argv[1:] or [n for f in FAMILIES.values() for n in f] + SLOW
+    args = sys.argv[1:]
+    suffix = ""
+    if args[:1] == ["--suffix"]:
+        suffix, args = args[1], args[2:]
+    names = args or [n for f in FAMILIES.values() for n in f] + SLOW
     rows = {}
     for n in names:
         if not (locate(n)[0].exists() and locate(n)[1].exists()):
@@ -129,7 +133,7 @@ def main() -> None:
     print("\nmean relative AUPRC over families (1 = the best method on every dataset)")
     for m, v in sorted(summary.items(), key=lambda kv: -(kv[1]["mean_relative_auprc"] or 0)):
         print("%-15s %.3f (%d families)" % (m, v["mean_relative_auprc"] or 0, v["families"]))
-    (out / "fusion.json").write_text(json.dumps({"rows": rows, "summary": summary}, indent=1))
+    (out / f"fusion{suffix}.json").write_text(json.dumps({"rows": rows, "summary": summary}, indent=1))
 
 
 if __name__ == "__main__":

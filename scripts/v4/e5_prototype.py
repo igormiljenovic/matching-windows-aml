@@ -158,6 +158,7 @@ def main() -> None:
     ap.add_argument("--stat", default="tpm", choices=["tpm", "bj"], help="tpm is the statistic of gate G1; bj only for the allowed iteration and the choice of variant")
     ap.add_argument("--first-stage", default="v3", choices=["v3", "cauchy", "v2"], help="v3 is the score of gate G1; the others only for exploration")
     ap.add_argument("--datasets", nargs="*", default=IBM + OTHER + SLOW)
+    ap.add_argument("--suffix", default="", help="added to the name of the output file")
     args = ap.parse_args()
     rows = {}
     for n in args.datasets:
@@ -169,7 +170,7 @@ def main() -> None:
     out = R / "v4" / "e5"
     out.mkdir(parents=True, exist_ok=True)
     g = gate(rows)
-    (out / f"{tag}.json").write_text(json.dumps({"args": vars(args), "rows": rows, "gate": g}, indent=1))
+    (out / f"{tag}{args.suffix}.json").write_text(json.dumps({"args": vars(args), "rows": rows, "gate": g}, indent=1))
 
     print(f"{tag}: validation periods")
     print("%-12s %9s %6s | %7s %7s %7s %7s | %6s %6s %6s %6s | %6s %6s %6s" % ("dataset", "rows", "pos", "v2", "v3", "B2", "cases", "P100v2", "P100v3", "P100B2", "P100c", "R1v2", "R1v3", "R1c"))
