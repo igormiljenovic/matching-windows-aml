@@ -143,6 +143,16 @@ Limits: strata are not pure (48 h can mean 2 h or 40 h), segmentation turns some
 
 The share of p-values is computed on unlabelled rows, and labels cannot prove those rows normal. v2 leaves the pre-registered K3 band on segments with disturbed traffic (higher new-edge share), and BH floods coincide with them. On AMLGentex the band holds at 1e-3, but the share below 1e-6 is far above nominal, which fits its false BH alerts. Structural p-values are anti-conservative in the tail, the probable cause of the v3 BH alarms (not established).
 
+### Reproducibility (`docs/PLAN_v4.md`, E0 and E9)
+
+| output | compared | identical rows | largest difference | note |
+|---|---|---|---|---|
+| v2 score, HI-Small test | laptop vs server | 99.95% | 2.6e-06 | identical to 6 decimals |
+| `p_struct`, HI-Small, same rows | same machine, two runs | 0.10% | 0.0041 (up to 2 times) | the raw structural score is identical on all rows |
+| `p_struct`, HI-Small, same rows | laptop vs server | 0.05% | 0.0073 (up to 4 times) | the raw structural score is identical on all rows |
+
+v2 reproduces across machines up to floating-point noise, and on the same machine exactly (Tide-HI rerun). **`p_struct` does not reproduce even on the same machine**: `scripts/v3/run_struct.py` draws its calibration subsample with a random mask over rows whose order depends on the group-by of polars, so each run calibrates against slightly different rows. The raw structural score is not affected. On HI-Small the AUPRC of v3 moves from 0.0956 to 0.0930 between runs and recall at 1% stays the same, so differences of a few percent in the AUPRC of v3 are within this noise. The frozen results stay as they are. New code must sort before such a draw.
+
 ### Why AMLGentex looks as it does (`scripts/v4/e1_audit.py`)
 
 The adapter of the frozen v3 evaluation spreads the transactions of each daily step over the day in the order of the generator, and the generator writes the alert transactions after all normal ones. **So nearly all positives of the frozen AMLGentex datasets fall into the last hour of the day, which leaks the label to anything that sees the time of day or hourly bursts.** The frozen results stay as they are; this is a limitation of them. Audit on small datasets of the same template (10k accounts instead of 100k), the same dataset in generator order and in random order within each step:

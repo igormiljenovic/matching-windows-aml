@@ -136,6 +136,17 @@ def adapter_order() -> str:
     return table(["dataset", "test positives", "last hour of the day, positives / normal: generator order", "the same: random order", "MIDAS-R AUPRC, generator -> random", "isolation forest", "v2", "v2 R@1% (random)", "raw fan_in AUPRC (random)", "normal model `mutual` in v2's top 1%"], rows)
 
 
+def reproducibility() -> str:
+    """E0 and E9 of docs/PLAN_v4.md."""
+    r = json.loads((R / "v4" / "e9" / "result.json").read_text())
+    v = r["v2_laptop_vs_server_HI_Small"]["test"]
+    s = r["struct_HI_Small"]
+    rows = [["v2 score, HI-Small test", "laptop vs server", f"{100 * v['identical_share']:.2f}%", f"{v['max_abs_diff']:.1e}", "identical to 6 decimals"]]
+    for k, x in s.items():
+        rows.append([f"`p_struct`, HI-Small, {x['same_keys'] and 'same rows'}", k, f"{100 * x['p_identical']:.2f}%", f"{x['max_abs_diff_p']:.4f} (up to {x['max_ratio_p']:.0f} times)", "the raw structural score is identical on all rows"])
+    return table(["output", "compared", "identical rows", "largest difference", "note"], rows)
+
+
 def decomposition() -> str:
     t = {r["dataset"]: r for r in json.loads((EX / "diag_tempo.json").read_text())}
     S = ("fast", "slow", "first", "none")
@@ -227,6 +238,12 @@ Limits: strata are not pure (48 h can mean 2 h or 40 h), segmentation turns some
 
 The share of p-values is computed on unlabelled rows, and labels cannot prove those rows normal. v2 leaves the pre-registered K3 band on segments with disturbed traffic (higher new-edge share), and BH floods coincide with them. On AMLGentex the band holds at 1e-3, but the share below 1e-6 is far above nominal, which fits its false BH alerts. Structural p-values are anti-conservative in the tail, the probable cause of the v3 BH alarms (not established).
 
+### Reproducibility (`docs/PLAN_v4.md`, E0 and E9)
+
+{reproducibility}
+
+v2 reproduces across machines up to floating-point noise, and on the same machine exactly (Tide-HI rerun). **`p_struct` does not reproduce even on the same machine**: `scripts/v3/run_struct.py` draws its calibration subsample with a random mask over rows whose order depends on the group-by of polars, so each run calibrates against slightly different rows. The raw structural score is not affected. On HI-Small the AUPRC of v3 moves from 0.0956 to 0.0930 between runs and recall at 1% stays the same, so differences of a few percent in the AUPRC of v3 are within this noise. The frozen results stay as they are. New code must sort before such a draw.
+
 ### Why AMLGentex looks as it does (`scripts/v4/e1_audit.py`)
 
 The adapter of the frozen v3 evaluation spreads the transactions of each daily step over the day in the order of the generator, and the generator writes the alert transactions after all normal ones. **So nearly all positives of the frozen AMLGentex datasets fall into the last hour of the day, which leaks the label to anything that sees the time of day or hourly bursts.** The frozen results stay as they are; this is a limitation of them. Audit on small datasets of the same template (10k accounts instead of 100k), the same dataset in generator order and in random order within each step:
@@ -240,7 +257,7 @@ The adapter of the frozen v3 evaluation spreads the transactions of each daily s
 
 def main() -> None:
     E = load()
-    text = TEMPLATE.format(families=families(E), answers=answers(E), all_results=all_results(E), attempts=attempts(), tempo=tempo(), decomposition=decomposition(), calibration=calibration(), adapter_order=adapter_order())
+    text = TEMPLATE.format(families=families(E), answers=answers(E), all_results=all_results(E), attempts=attempts(), tempo=tempo(), decomposition=decomposition(), calibration=calibration(), adapter_order=adapter_order(), reproducibility=reproducibility())
     Path("docs/V3_EVALUATION.md").write_text(text, encoding="utf-8")
     print(f"written, {len(text)} characters")
 
