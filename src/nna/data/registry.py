@@ -55,6 +55,9 @@ for _f in sorted(PROCESSED.glob("ibm_*-Large_s*.parquet")):
 for _f in sorted(PROCESSED.glob("amlgentex_*.parquet")):
     if not _f.stem.endswith("_accounts"):
         DATASETS["AMLGentex-" + _f.stem[len("amlgentex_"):]] = Spec(_f.stem)
+# v4 development (docs/PLAN_v4.md, E3): whole Large splits, without the 16-day blocks
+for _f in sorted(PROCESSED.glob("ibm_*-Large_full.parquet")):
+    DATASETS[_f.stem[len("ibm_"):-len("_full")] + "-full"] = Spec(_f.stem)
 # v4 evaluation (docs/PLAN_v4.md): new datasets. Their stream files hold no labels; the labels are in a separate file
 # that only the final evaluation reads (nna.data.adapters.seal). Kind: "tx" or "eth" (account labels, real data).
 for _f in sorted(PROCESSED.glob("fresh_*.parquet")):
