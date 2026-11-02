@@ -36,8 +36,10 @@ def main() -> None:
     ap.add_argument("--dataset", required=True, choices=list(registry.DATASETS))
     ap.add_argument("--null", required=True, choices=["metis", "flat"])
     ap.add_argument("--members", type=int, default=20)
+    ap.add_argument("--out", default=None, help="output directory (default: the frozen results/v3/struct)")
     args = ap.parse_args()
-    OUT.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(args.out) if args.out else OUT
+    out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     df, _ = registry.load(args.dataset)
     df = (df.filter(pl.col("src") != pl.col("dst"))
@@ -80,10 +82,10 @@ def main() -> None:
     real_sc = S.double_score(real, ens, recent)
     syn_sc = S.double_score(pl.concat(targets), ens, recent)
     out = S.calibrate(real_sc, syn_sc)
-    out.write_parquet(OUT / f"{args.dataset}_{args.null}.parquet")
+    out.write_parquet(out_dir / f"{args.dataset}_{args.null}.parquet")
     info = {"dataset": args.dataset, "null": args.null, "members": args.members, "account_days": out.height,
             "periods": [p.burn_in_end, p.val_end, p.test_end], "runtime_s": time.time() - t0, "peak_rss_gb": rss_gb()}
-    (OUT / f"{args.dataset}_{args.null}.json").write_text(json.dumps(info, indent=2))
+    (out_dir / f"{args.dataset}_{args.null}.json").write_text(json.dumps(info, indent=2))
     print(info, flush=True)
 
 

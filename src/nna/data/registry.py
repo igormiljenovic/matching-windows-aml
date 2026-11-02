@@ -55,6 +55,10 @@ for _f in sorted(PROCESSED.glob("ibm_*-Large_s*.parquet")):
 for _f in sorted(PROCESSED.glob("amlgentex_*.parquet")):
     if not _f.stem.endswith("_accounts"):
         DATASETS["AMLGentex-" + _f.stem[len("amlgentex_"):]] = Spec(_f.stem)
+# v4 development (docs/PLAN_v4.md, E2): seen datasets with a changed tempo of the attempts (scripts/v4/exp_stretch.py)
+for _f in sorted(PROCESSED.glob("stretch_*.parquet")):
+    _base, _tag = _f.stem[len("stretch_"):].rsplit("_", 1)
+    DATASETS[f"{_base}-{_tag}"] = Spec(_f.stem, heldout=False)
 
 
 def periods_for(df: pl.DataFrame, coverage: float = 0.995, fractions=(0.4, 0.3, 0.3)) -> Periods:

@@ -131,17 +131,22 @@ AMLGENTEX_TYPES = {1: "FAN-OUT", 2: "FAN-IN", 3: "CYCLE", 4: "BIPARTITE", 5: "ST
                    7: "SCATTER-GATHER", 8: "GATHER-SCATTER"}
 
 
-def amlgentex(name: str) -> pl.DataFrame:
+def amlgentex(name: str, order: str = "generator", out_name: str | None = None) -> pl.DataFrame:
     """AMLGentex transaction log (data/raw/amlgentex/<name>/tx_log.parquet), account-to-account transfers only.
 
     Income from outside the bank ('source') and spending outside it ('sink') are single pseudo-accounts
     in the log and are dropped, as are the initial balances. The log has daily steps; transactions of a
     step are spread uniformly over its 1440 minutes in generator order, which keeps causal order.
+    order="shuffled" (E1, docs/PLAN_v4.md) uses a random order within each step instead; the generator writes
+    the alert transactions after all normal ones of the step, so its order can place them late in the day.
     """
+    if order not in ("generator", "shuffled"):
+        raise ValueError(order)
     raw = pl.read_parquet(RAW / "amlgentex" / name / "tx_log.parquet")
     d = raw.filter((pl.col("type") != "INITALBALANCE") & (pl.col("nameOrig") >= 0) & (pl.col("nameDest") >= 0)
                    & (pl.col("bankOrig") != "source") & (pl.col("bankDest") != "sink"))
-    d = d.with_columns(pl.int_range(pl.len()).over("step").alias("_i"), pl.len().over("step").alias("_n"))
+    rank = pl.int_range(pl.len()).shuffle(seed=0) if order == "shuffled" else pl.int_range(pl.len())
+    d = d.with_columns(rank.over("step").alias("_i"), pl.len().over("step").alias("_n"))
     sar = pl.col("isSAR") == 1
     df = d.select(
         (pl.col("step").cast(pl.Int64) * 1440 + (pl.col("_i") * 1440 // pl.col("_n"))).alias("t"),
@@ -151,4 +156,4 @@ def amlgentex(name: str) -> pl.DataFrame:
         pl.when(sar).then(pl.col("modelType").replace_strict(AMLGENTEX_TYPES, default=None)).alias("pattern"),
         pl.when(sar).then(pl.col("patternID")).otherwise(-1).alias("attempt"),
     )
-    return finalize(df, f"amlgentex_{name}")
+    return finalize(df, f"amlgentex_{out_name or name}")

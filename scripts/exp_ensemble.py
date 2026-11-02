@@ -130,6 +130,8 @@ def main() -> None:
     ap.add_argument("--online", action="store_true", help="daily re-estimation of novelty parameters")
     ap.add_argument("--no-fans", action="store_true", help="skip fan components (memory; not used by frozen-v2)")
     ap.add_argument("--save-val", action="store_true", help="also write scores_val.parquet (v4 development only)")
+    ap.add_argument("--region-seed", type=int, default=0, help="partition seed (robustness study; frozen value 0)")
+    ap.add_argument("--ensemble-seed", type=int, default=0, help="offset of the member seeds (robustness study; frozen value 0)")
     args = ap.parse_args()
     registry.guard_labels(args.dataset, args.final)
 
@@ -138,7 +140,7 @@ def main() -> None:
     df = df.filter(pl.col("src") != pl.col("dst"))
     p = registry.periods_for(df)
     n_acc = int(max(df["src"].max(), df["dst"].max()) + 1)
-    region = build_regions(df, n_acc, p, args.regions, args.k)
+    region = build_regions(df, n_acc, p, args.regions, args.k, seed=args.region_seed)
     fitted = fit_null(df, region, p, kappa=args.kappa, beta=args.beta, online=args.online)
     timings = {}
 
@@ -151,10 +153,10 @@ def main() -> None:
     ens = []
     for r in range(args.members):
         t0 = time.perf_counter()
-        rng_sub = np.random.default_rng(2000 + r)
+        rng_sub = np.random.default_rng(2000 + r + args.ensemble_seed)
         sim = simulate_stream(df, region, alpha=fitted.alpha_daily if args.online else fitted.alpha,
                               kappa=args.kappa, beta=args.beta,
-                              fmt_mu=fitted.fmt_mu, fmt_sigma=fitted.fmt_sigma, seed=1000 + r)
+                              fmt_mu=fitted.fmt_mu, fmt_sigma=fitted.fmt_sigma, seed=1000 + r + args.ensemble_seed)
         timings[f"simulate_{r}"] = time.perf_counter() - t0
         t0 = time.perf_counter()
         s = nested_scores(sim, region, n_acc, fitted, window=window, fans=not args.no_fans)
