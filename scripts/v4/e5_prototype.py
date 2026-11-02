@@ -69,7 +69,7 @@ def attempts_found(att: np.ndarray, y: np.ndarray, pos: np.ndarray, n_rows: int)
     return len(np.unique(att[(pos < n_rows) & (y == 1) & (att >= 0)]))
 
 
-def analyse(name: str, rho: float, window_days: int, hub: int) -> dict:
+def analyse(name: str, rho: float, window_days: int, hub: int, stat: str = "tpm") -> dict:
     d = load(name)
     y = d["label"].to_numpy().astype(np.int8)
     day = d["day"].to_numpy().astype(np.int64)
@@ -79,7 +79,7 @@ def analyse(name: str, rho: float, window_days: int, hub: int) -> dict:
     s_v2, s_v3 = d["s_v2"].to_numpy(), d["s_v3"].to_numpy()
     n_acc = int(max(src.max(), dst.max()) + 1)
     first = int(day.min())
-    c = build_cases(day, src, dst, s_v3, n_acc, first, rho=rho, hub=hub, window_days=window_days)
+    c = build_cases(day, src, dst, s_v3, n_acc, first, rho=rho, hub=hub, window_days=window_days, stat=stat)
     mask, case, n_case = c["mask"], c["case"], c["n_case"]
 
     pos_v2, pos_v3 = positions(order_of(s_v2)), positions(order_of(s_v3))
@@ -153,15 +153,16 @@ def main() -> None:
     ap.add_argument("--rho", type=float, default=RHO)
     ap.add_argument("--window-days", type=int, default=WINDOW_DAYS)
     ap.add_argument("--hub", type=int, default=HUB)
+    ap.add_argument("--stat", default="tpm", choices=["tpm", "bj"], help="tpm is the statistic of gate G1; bj only for the allowed iteration and the choice of variant")
     ap.add_argument("--datasets", nargs="*", default=IBM + OTHER + SLOW)
     args = ap.parse_args()
     rows = {}
     for n in args.datasets:
         if locate(n)[0].exists() and locate(n)[1].exists():
-            rows[n] = analyse(n, args.rho, args.window_days, args.hub)
+            rows[n] = analyse(n, args.rho, args.window_days, args.hub, args.stat)
         else:
             print(f"-- {n}: not available yet")
-    tag = f"rho{args.rho:g}_H{args.window_days}_hub{args.hub}"
+    tag = f"{args.stat}_rho{args.rho:g}_H{args.window_days}_hub{args.hub}"
     out = R / "v4" / "e5"
     out.mkdir(parents=True, exist_ok=True)
     g = gate(rows)

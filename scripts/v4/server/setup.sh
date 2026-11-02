@@ -15,7 +15,6 @@ echo "code: $(git -C "$N/repo" log --oneline -1)"
 [ -x "$HOME/venvs/nna/bin/python" ] || { "$UV" venv -q --python 3.11 --python-preference only-managed "$HOME/venvs/nna"
   "$UV" pip install -q --python "$HOME/venvs/nna/bin/python" -r "$N/stage/req_nna.txt"; }
 cd "$N/repo"
-PYTHONPATH=src "$HOME/venvs/nna/bin/python" -m pip --version >/dev/null 2>&1 || true
 bash scripts/run.sh -c "import sys, polars, numpy, nna; print('nna env OK', sys.version.split()[0], 'polars', polars.__version__, 'numpy', numpy.__version__)"
 "$HOME/venvs/nna/bin/kaggle" datasets files ealtman2019/ibm-transactions-for-anti-money-laundering-aml | grep -E "Large_Trans" && echo "kaggle OK"
 echo "SETUP DONE"

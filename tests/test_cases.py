@@ -1,6 +1,6 @@
 import numpy as np
 
-from nna.scoring.cases import build_cases, hub_accounts, link, rerank, screen, statistic
+from nna.scoring.cases import berk_jones, build_cases, case_activity, hub_accounts, link, rerank, screen, statistic
 
 
 def test_screen_is_per_day_and_ranks_within_the_day():
@@ -58,3 +58,34 @@ def test_rerank_puts_candidates_first_by_case_then_the_rest_by_score():
     t_row = np.array([1.0, 3.0, 3.0, -np.inf, -np.inf])
     score = np.array([9.0, 1.0, 2.0, 8.0, 7.0])
     assert rerank(t_row, score).tolist() == [2, 1, 0, 3, 4]
+
+
+def test_berk_jones_rewards_the_share_not_the_number():
+    rho = 0.01
+    dense = berk_jones(np.array([5.0]), np.array([6.0]), rho)[0]
+    sparse = berk_jones(np.array([5.0]), np.array([400.0]), rho)[0]
+    assert dense > 4 * sparse > 0
+    assert berk_jones(np.array([1.0]), np.array([1000.0]), rho)[0] == 0.0  # at the expected share there is no evidence
+    assert np.isclose(berk_jones(np.array([3.0]), np.array([3.0]), rho)[0], 3 * np.log(1 / rho))
+
+
+def test_case_activity_counts_all_rows_at_the_accounts_of_the_case():
+    # case {0, 1} has one candidate row; accounts 0 and 1 also have other traffic; hub 5 is not counted; case {2, 3} is apart
+    is_hub = np.zeros(6, dtype=bool)
+    is_hub[5] = True
+    all_src = np.array([0, 0, 1, 2, 5])
+    all_dst = np.array([1, 4, 5, 3, 3])
+    n_c, n_all = case_activity(all_src, all_dst, np.array([0, 2]), np.array([1, 3]), is_hub, 6)
+    assert n_c.tolist() == [2.0, 2.0]
+    assert sorted(n_all.tolist()) == [3.0, 4.0]
+
+
+def test_build_cases_with_the_berk_jones_statistic_prefers_quiet_accounts():
+    # accounts 0-1: one candidate and nothing else; accounts 2-3: one candidate among many quiet rows of account 2
+    day = np.zeros(202, dtype=int)
+    src = np.r_[0, 2, np.full(200, 2)]
+    dst = np.r_[1, 3, np.arange(4, 204)]
+    score = np.r_[2.0, 1.9, np.zeros(200)]
+    r = build_cases(day, src, dst, score, 204, first_day=0, rho=0.01, hub=500, window_days=5, stat="bj")
+    assert r["t_row"][0] > r["t_row"][1] >= 0
+

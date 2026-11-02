@@ -7,6 +7,10 @@ more than `hub` distinct partners in all traffic of the window) links nothing, a
 and join the component of their other account. A case is one component, with the truncated product statistic
     T = sum_i -log(u_i / rho)   (Zaykin et al., Genet. Epidemiol. 2002, on within-day ranks instead of p-values).
 Ranks do not depend on the calibration of stage 1, so floods of small p-values on a disturbed day do not change T.
+T grows with the number of candidates, so it can favour very active accounts. The alternative, the Berk-Jones statistic
+as used for connected subgraphs by Chen and Neill (KDD 2014), looks at the share of candidates in the activity of the case:
+    BJ = N * KL(N_c / N, rho) if N_c / N > rho, else 0,
+with N the rows of all traffic in the window at the non-hub accounts of the case and N_c those that are candidates.
 
 This module holds the prototype without labels and without calibration; labels are used only by the callers.
 """
@@ -47,12 +51,17 @@ def hub_accounts(src: np.ndarray, dst: np.ndarray, n_acc: int, hub: int = HUB) -
     return np.bincount(pairs // n_acc, minlength=n_acc) > hub
 
 
+def components(src: np.ndarray, dst: np.ndarray, is_hub: np.ndarray, n_acc: int) -> np.ndarray:
+    """Component label per account from the candidate rows; hubs link nothing."""
+    free = ~is_hub[src] & ~is_hub[dst]
+    g = coo_matrix((np.ones(int(free.sum()), dtype=np.int8), (src[free], dst[free])), shape=(n_acc, n_acc))
+    return connected_components(g, directed=False)[1]
+
+
 def link(src: np.ndarray, dst: np.ndarray, is_hub: np.ndarray, n_acc: int) -> np.ndarray:
     """Case id per candidate row: components on the accounts, with hubs linking nothing. A row between two hubs is
     a case of its own. Ids are consecutive from 0."""
-    free = ~is_hub[src] & ~is_hub[dst]
-    g = coo_matrix((np.ones(int(free.sum()), dtype=np.int8), (src[free], dst[free])), shape=(n_acc, n_acc))
-    _, comp = connected_components(g, directed=False)
+    comp = components(src, dst, is_hub, n_acc)
     case = np.where(~is_hub[src], comp[src], np.where(~is_hub[dst], comp[dst], -1)).astype(np.int64)
     alone = case < 0
     case[alone] = comp.max() + 1 + np.arange(int(alone.sum()))
@@ -64,12 +73,41 @@ def statistic(case: np.ndarray, u: np.ndarray, rho: float = RHO) -> np.ndarray:
     return np.bincount(case, weights=-np.log(np.maximum(u, 1e-300) / rho))
 
 
+def berk_jones(n_c: np.ndarray, n: np.ndarray, rho: float = RHO) -> np.ndarray:
+    """Berk-Jones statistic of n_c candidates among n rows; 0 when the share does not exceed rho."""
+    a = np.clip(n_c / np.maximum(n, 1), 0.0, 1.0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        k = np.where(a > 0, a * np.log(a / rho), 0.0) + np.where(a < 1, (1 - a) * np.log((1 - a) / (1 - rho)), 0.0)
+    return np.where(a > rho, n * k, 0.0)
+
+
+def case_activity(rows_src: np.ndarray, rows_dst: np.ndarray, cand_src: np.ndarray, cand_dst: np.ndarray, is_hub: np.ndarray, n_acc: int) -> tuple[np.ndarray, np.ndarray]:
+    """(candidate incidences, all incidences) per case id, counted at the non-hub accounts of each case."""
+    comp = components(cand_src, cand_dst, is_hub, n_acc)
+    case = np.where(~is_hub[cand_src], comp[cand_src], np.where(~is_hub[cand_dst], comp[cand_dst], -1)).astype(np.int64)
+    alone = case < 0
+    case[alone] = comp.max() + 1 + np.arange(int(alone.sum()))
+    labels, inv = np.unique(case, return_inverse=True)
+    m = len(labels)
+    # account -> case id; accounts in no case and hubs get -1
+    acc_case = np.full(n_acc, -1, dtype=np.int64)
+    known = np.isin(comp, labels)
+    acc_case[known] = np.searchsorted(labels, comp[known])
+    acc_case[is_hub] = -1
+    def incidences(a: np.ndarray) -> np.ndarray:
+        c = acc_case[a]
+        return np.bincount(c[c >= 0], minlength=m)
+    n_all = incidences(rows_src) + incidences(rows_dst)
+    n_c = incidences(cand_src) + incidences(cand_dst)
+    return n_c.astype(np.float64), n_all.astype(np.float64)
+
+
 def windows(day: np.ndarray, first_day: int, window_days: int = WINDOW_DAYS) -> np.ndarray:
     return (day - first_day) // window_days
 
 
 def build_cases(day: np.ndarray, src: np.ndarray, dst: np.ndarray, score: np.ndarray, n_acc: int, first_day: int,
-                *, rho: float = RHO, hub: int = HUB, window_days: int = WINDOW_DAYS) -> dict:
+                *, rho: float = RHO, hub: int = HUB, window_days: int = WINDOW_DAYS, stat: str = "tpm") -> dict:
     """All stages for one period. Returns, for every row: candidate mask, u, case id (-1 outside the candidates) and
     the T of its case (-inf outside); per case: T, number of rows, window. Case ids are unique across windows."""
     mask, u = screen(day, score, rho)
@@ -86,7 +124,11 @@ def build_cases(day: np.ndarray, src: np.ndarray, dst: np.ndarray, score: np.nda
         if len(rows) == 0:
             continue
         c = link(src[rows], dst[rows], is_hub, n_acc)
-        t = statistic(c, u[rows], rho)
+        if stat == "bj":
+            n_c, n_all = case_activity(src[all_rows], dst[all_rows], src[rows], dst[rows], is_hub, n_acc)
+            t = berk_jones(n_c, n_all, rho)
+        else:
+            t = statistic(c, u[rows], rho)
         case[rows] = c + offset
         t_row[rows] = t[c]
         t_case.append(t)
