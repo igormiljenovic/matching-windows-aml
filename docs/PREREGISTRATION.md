@@ -105,3 +105,15 @@ replaced by an open-addressing pair set and a Fenwick tree that samples receiver
 distribution (proportional to earlier in-activity within the region), and the pass-through ring buffer
 uses int32 indices. The method, its parameters and all outputs' distributions are unchanged (unit tests
 pass); only memory use differs. Completed frozen-v2 runs are kept; missing runs are resumed.
+
+### 2026-11-02: status of the later studies (recorded after the v3 results were seen)
+
+Rule 3 of the stopping rule ("After the freeze no new experiments are run") was written for the v1/v2 study. Read
+literally it forbids everything done after `frozen-v2`, so this is recorded as a deviation from that literal reading, not
+as something the rule allowed. The decision to continue was taken after the v2 results were known, which is why the later
+work needs new data:
+- The post-hoc analyses (`docs/posthoc_revision.md`), frozen v3 (`docs/V3_EVALUATION.md`) and the planned v4 are separate
+  studies with their own protocols. None of them changes the frozen-v1 or frozen-v2 results or the reported outcome of K1-K7.
+- AMLGentex, listed above among the datasets, was not run for v1/v2; it was first run in the v3 evaluation.
+- v4 is pre-registered separately in `docs/PREREGISTRATION_v4.md` before its new data are evaluated. The working plan is
+  `docs/PLAN_v4.md`.
