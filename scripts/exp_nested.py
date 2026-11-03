@@ -43,9 +43,9 @@ def report(d: pl.DataFrame, cols: list[str], spec, name: str, p, out: Path) -> N
         print(f"\nperiod={period} ({spec.label_level} level)"); print(res.with_columns(pl.col(pl.Float64).round(4)))
     if spec.label_level != "tx":
         return
-    if d["pattern"].drop_nulls().len() > 0:
-        typ = typology_recall(d, [c for c in ("midas_r", "structure_only", "choice_only", "nested") if c in cols],
-                              "test", 0.01, p)
+    typ_cols = [c for c in ("midas_r", "structure_only", "choice_only", "nested") if c in cols]
+    if typ_cols and d["pattern"].drop_nulls().len() > 0:
+        typ = typology_recall(d, typ_cols, "test", 0.01, p)
         typ.write_csv(out / "typology_test.csv")
         print("\nattempt detection at 1% budget (test):")
         print(typ.pivot(on="score", index="pattern", values="attempt_det").with_columns(pl.col(pl.Float64).round(3)))
