@@ -78,6 +78,7 @@ def main() -> None:
     ap.add_argument("--online", action="store_true", help="daily re-estimation of novelty parameters")
     ap.add_argument("--lean", action="store_true", help="components and baselines only (no rolling variants)")
     ap.add_argument("--final", action="store_true", help="frozen evaluation (allowed on held-out datasets)")
+    ap.add_argument("--no-fans", action="store_true", help="skip fan components (v4 development, windows of E11); off is the frozen behaviour")
     args = ap.parse_args()
     registry.guard_labels(args.dataset, args.final)
 
@@ -92,7 +93,7 @@ def main() -> None:
     region = build_regions(df, n_acc, p, args.regions, args.k, seed=args.seed)
     timings["regions"] = time.perf_counter() - t0
     fitted = fit_null(df, region, p, kappa=args.kappa, beta=args.beta, online=args.online)
-    d = nested_scores(df, region, n_acc, fitted, window=window, timings=timings, amount_null=args.amount_null)
+    d = nested_scores(df, region, n_acc, fitted, window=window, timings=timings, amount_null=args.amount_null, fans=not args.no_fans)
     timings["n_transactions"] = d.height
     timings["scoring_total"] = sum(timings[k] for k in ("choice", "conservation+chains", "fans"))
     if args.lean:

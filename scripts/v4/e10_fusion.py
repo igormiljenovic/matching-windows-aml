@@ -28,8 +28,10 @@ from nna.scoring.combine import acat
 R = Path("results")
 PRIMARY = "dbl_fisher_wo_fans"
 C = 60.0
-FAMILIES = {"IBM": ["HI-Small", "LI-Small", "HI-Medium", "LI-Medium"], "TransXion": ["TransXion"], "SAML-D": ["SAML-D"], "Tide": ["Tide-HI", "Tide-LI"]}
-SLOW = ["HI-Small-f6", "LI-Small-f6"]
+FAMILIES = {"IBM": ["HI-Small", "LI-Small", "HI-Medium", "LI-Medium"], "IBM-Large": ["HI-Large-full", "LI-Large-full"], "TransXion": ["TransXion"], "SAML-D": ["SAML-D"], "Tide": ["Tide-HI", "Tide-LI"],
+            "AMLGentex": ["AMLGentex-100k-s0-shuf", "AMLGentex-100k-s1-shuf"]}
+SLOW = ["HI-Small-f6", "LI-Small-f6", "HI-Medium-f6", "LI-Medium-f6"]
+LARGE = ["HI-Large-full", "LI-Large-full"]
 CORE = ["v2", "struct", "chain", "s_choice"]
 FANS = CORE + ["fan_in", "fan_out"]
 ALL = FANS + ["s_local_novel", "midas_r"]
@@ -40,6 +42,8 @@ def locate(name: str) -> tuple[Path, Path, Path | None]:
     nested = R / f"exp_nested/{name}_metis64_w48/scores.parquet"
     if name in SLOW:
         return R / f"exp_ensemble/{name}_metis64_R20/scores_val.parquet", R / f"v4/e2/struct/{name}_metis.parquet", nested
+    if name in LARGE:
+        return R / f"exp_ensemble/{name}_metis64_R20/scores_val.parquet", R / f"v4/e3/struct/{name}_metis.parquet", nested
     return R / f"exp_ensemble/{name}_metis64_R20_e0/scores_val.parquet", R / f"v3/struct/{name}_metis.parquet", nested
 
 

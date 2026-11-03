@@ -14,6 +14,13 @@ echo "code: $(git -C "$N/repo" log --oneline -1)"
 
 [ -x "$HOME/venvs/nna/bin/python" ] || { "$UV" venv -q --python 3.11 --python-preference only-managed "$HOME/venvs/nna"
   "$UV" pip install -q --python "$HOME/venvs/nna/bin/python" -r "$N/stage/req_nna.txt"; }
+if [ -f "$N/stage/AMLGentex.tgz" ] && [ ! -x "$HOME/venvs/amlgentex/bin/python" ]; then
+  tar -C "$HOME/ext" -xzf "$N/stage/AMLGentex.tgz"
+  "$UV" venv -q --python 3.11 --python-preference only-managed "$HOME/venvs/amlgentex"
+  "$UV" pip install -q --python "$HOME/venvs/amlgentex/bin/python" -r "$N/stage/req_amlgentex.txt" \
+    --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
+  "$HOME/venvs/amlgentex/bin/python" -c "import torch; print('amlgentex env OK, torch', torch.__version__)"
+fi
 cd "$N/repo"
 bash scripts/run.sh -c "import sys, polars, numpy, nna; print('nna env OK', sys.version.split()[0], 'polars', polars.__version__, 'numpy', numpy.__version__)"
 "$HOME/venvs/nna/bin/kaggle" datasets files ealtman2019/ibm-transactions-for-anti-money-laundering-aml | grep -E "Large_Trans" && echo "kaggle OK"

@@ -20,7 +20,7 @@ R = Path("results")
 PRIMARY = "dbl_fisher_wo_fans"
 SLOW = ["HI-Small-f6", "LI-Small-f6"]
 PLAIN = ["HI-Small", "LI-Small"]
-WINDOWS = [48, 96, 288]
+WINDOWS = [48, 96, 288, 672]
 THRESHOLD = 1.25
 
 
