@@ -24,7 +24,7 @@ e10 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(e10)
 WINDOWS = [96, 288, 672]
 # from the simplest to the most complex: one changed parameter, then two lists, then the fusions
-SIMPLE = [f"v2_w{w}" for w in WINDOWS] + ["tier_100", "tier_1000", "tier_10000", "rrf_v2_v3", "rrf_v2_struct", "minrank_core", "cauchy_core", "rrf_core"] + [f"rrf_core_w{w}" for w in WINDOWS] + ["minrank_all", "cauchy_all", "rrf_fans", "rrf_all"]
+SIMPLE = [f"v2_w{w}" for w in WINDOWS] + ["v2multi_96_288", "v2multi_96_672", "tier_100", "tier_1000", "tier_10000", "rrf_v2_v3", "rrf_v2_struct", "minrank_core", "cauchy_core", "rrf_core"] + [f"rrf_core_w{w}" for w in WINDOWS] + ["minrank_all", "cauchy_all", "rrf_fans", "rrf_all"]
 
 
 def merged() -> dict:
@@ -41,10 +41,19 @@ def passed_windows() -> list[int]:
     return [w for w in WINDOWS if v.get(str(w), {}).get("pass")]
 
 
+def allowed(m: str, ok: list[int]) -> bool:
+    """A candidate with a longer window enters only if that window passed the pilot."""
+    if m.startswith(("v2_w", "rrf_core_w")):
+        return int(m.rsplit("w", 1)[1]) in ok
+    if m.startswith("v2multi_"):
+        return all(int(x) in ok for x in m.split("_")[1:])
+    return True
+
+
 def main() -> None:
     rows = merged()
     ok = passed_windows()
-    names = ["v2", "v3"] + [m for m in SIMPLE if not (m.startswith(("v2_w", "rrf_core_w")) and int(m.rsplit("w", 1)[1]) not in ok)]
+    names = ["v2", "v3"] + [m for m in SIMPLE if allowed(m, ok)]
     best = {d: max(rows[d]["methods"][m]["auprc"] for m in names if m in rows[d]["methods"]) for d in rows}
     table, missing = {}, {}
     for m in names:

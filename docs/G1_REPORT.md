@@ -70,4 +70,15 @@ Padaju i (e) spori tempo i (f) šteta van IBM-a. Pragovi nisu mijenjani.
 1. **Duži prozor (E11).** v2 traži ranije transakcije samo 48 h unazad, a na Large pokušaji traju 6 puta duže. Jedan parametar, bez novog koda i nove kalibracije.
 2. **Rang-fuzija kanala (E10).** Prosječni relativni AUPRC 0,733 prema 0,523 za v2. AUPRC je bolji na 4 od 8 skupova (SAML-D 3,6 puta, TransXion 2,3 puta), a R@1% na 6 od 8. Ali na HI-Medium i LI-Medium gubi 17% i 22%, a vrh liste slabi (P@100 0,75 prema 0,98). Treba joj i nova kalibracija.
 
+**Dopuna, pilot za duži prozor (3.11., validacija, AUPRC, samo mali IBM skupovi):**
+
+| Skup | 48 h | 96 h | 288 h |
+|---|---|---|---|
+| HI-Small usporen | 0,048 | 0,076 | 0,088 |
+| LI-Small usporen | 0,007 | 0,019 | 0,021 |
+| HI-Small | 0,108 | 0,144 | 0,130 |
+| LI-Small | 0,024 | 0,047 | 0,039 |
+
+Oba prozora prolaze pravilo pilota. Najbolji prozor raste s trajanjem pokušaja. Rang-fuzija na usporenim skupovima skoro ne mijenja AUPRC. Cijena dužeg prozora je kašnjenje alarma, do 4 odnosno 12 dana.
+
 **Preporuka:** jedna validaciona runda, pa odluka po kapiji N1–N4 iz odjeljka 7 plana, koja je upisana prije tih rezultata. Ako ne prođe, ostajemo na sigurnoj verziji. Ako prođe, slijede zamrzavanje do 24.11. i svježi test. Moja gruba procjena, ne mjerenje: jasan uspjeh na obje porodice ima oko 15–25%, jer na AMLGentexu treba pobijediti i MIDAS-R. Djelimičan rezultat, npr. samo na Tide, vjerovatniji je.
