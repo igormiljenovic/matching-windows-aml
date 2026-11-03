@@ -37,9 +37,9 @@ METHODS = ["v2", "v3", "struct", "tier_100", "tier_1000", "tier_10000", "rrf_v2_
 
 
 def locate(name: str) -> tuple[Path, Path, Path | None]:
-    if name in SLOW:
-        return R / f"exp_ensemble/{name}_metis64_R20/scores_val.parquet", R / f"v4/e2/struct/{name}_metis.parquet", None
     nested = R / f"exp_nested/{name}_metis64_w48/scores.parquet"
+    if name in SLOW:
+        return R / f"exp_ensemble/{name}_metis64_R20/scores_val.parquet", R / f"v4/e2/struct/{name}_metis.parquet", nested
     return R / f"exp_ensemble/{name}_metis64_R20_e0/scores_val.parquet", R / f"v3/struct/{name}_metis.parquet", nested
 
 
