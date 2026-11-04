@@ -35,7 +35,8 @@ fusion() {  # fusion <dataset> <--final or nothing>: the channels at 48 h and E1
   run "e10_$D" "results/v4/e10/fusion_$D.json" bash scripts/run.sh scripts/v4/e10_fusion.py --suffix "_$D" "$D"
 }
 gentex() {  # gentex <seed>: the same 100k configuration as in v3, in random order within a step (E1)
-  local S=$1 G="100k-s$S" D="AMLGentex-100k-s$S-shuf"
+  local S=$1
+  local G="100k-s$S" D="AMLGentex-100k-s$S-shuf"
   run "gen_$G" "data/raw/amlgentex/$G/tx_log.parquet" bash scripts/v4/generate_amlgentex.sh "$G" "$S" 10 || return 1
   run "adapter_$G" "data/processed/amlgentex_$G-shuf.parquet" bash scripts/run.sh -c "from nna.data import adapters as a; d = a.amlgentex('$G', order='shuffled', out_name='$G-shuf'); print(d.shape, float(d['label'].mean()))" || return 1
   run "e0_$D" "results/exp_ensemble/${D}_metis64_R20_e0/scores_val.parquet" bash scripts/run.sh scripts/exp_ensemble.py --dataset "$D" --final --regions metis --members 20 --no-fans --tag _e0 --save-val
