@@ -10,7 +10,8 @@ SETS="Tide-HI-s201 Tide-LI-s201 Tide-HI-slow-s201 Tide-LI-slow-s201"
 say() { echo "[$(date '+%F %H:%M')] $*"; }
 
 generate() {  # generate <name>
-  local name=$1 base=graph.yaml out="$ROOT/data/raw/tide_fresh/$name" run
+  local name=$1
+  local base=graph.yaml out="$ROOT/data/raw/tide_fresh/$name" run
   [ -f "$out/generated_patterns.json" ] && { say "skip generation of $name"; return 0; }
   case "$name" in *HI*) base=graph_HI.yaml ;; esac
   run=$(mktemp -d); cp -r "$GEN/configs" "$run/configs"; mkdir -p "$out"
