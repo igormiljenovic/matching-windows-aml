@@ -48,6 +48,10 @@ supported, with the numbers.
 96 h on all four datasets; R@1% and P@100 for every method; `rrf_core` and `rrf_v2_v3` against 48 h; the share of labelled hops within
 48 h on each dataset, measured as in the exploratory analysis.
 
+Added on 2026-11-04, while the first dataset was being generated and before any label was read: the rank fusion of the detector at 96 h and
+at 288 h with the 48 h extension (`96h+v3`, `288h+v3`), also descriptive. It comes from an exploratory look at seen data, where keeping the
+extension at 48 h limited the loss of a longer window on Tide. The predictions above do not change.
+
 ## Limits known in advance
 
 One seed and one generator, which is synthetic and not the IBM benchmark; the slowed delay is a configuration parameter, not observed

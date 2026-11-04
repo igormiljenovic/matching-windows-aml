@@ -67,6 +67,7 @@ def load(ds: str, dry: bool) -> tuple[pl.DataFrame, dict[str, np.ndarray]]:
         if f.height != e0.height or not ((f["t"] == e0["t"]) & (f["src"] == e0["src"])).all():
             raise ValueError(f"{ds} w{w}: rows do not align")
         scores[f"{w}h"] = clean(f[PRIMARY])
+        scores[f"{w}h+v3"] = sum(1.0 / (e10.C + e10.ranks(x)) for x in (scores[f"{w}h"], ch["v3"]))
     return rows, scores
 
 
