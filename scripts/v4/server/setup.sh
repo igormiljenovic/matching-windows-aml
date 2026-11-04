@@ -24,8 +24,9 @@ fi
 if [ -f "$N/stage/Tide.tgz" ] && [ ! -x "$HOME/venvs/tide/bin/python" ]; then
   tar -C "$HOME/ext" -xzf "$N/stage/Tide.tgz"
   "$UV" venv -q --python 3.11 --python-preference only-managed "$HOME/venvs/tide"
-  "$UV" pip install -q --python "$HOME/venvs/tide/bin/python" -r "$HOME/ext/Tide/requirements.txt"
-  (cd "$HOME/ext/Tide" && "$HOME/venvs/tide/bin/python" -c "import tide; print('tide env OK')")
+  # requirements.txt of Tide omits numpy and pandas; these are the versions of the laptop
+  "$UV" pip install -q --python "$HOME/venvs/tide/bin/python" numpy==2.4.6 pandas==3.1.0 faker==40.44.0 networkx==3.6.1 pyyaml==6.0.3
+  (cd "$HOME/ext/Tide" && "$HOME/venvs/tide/bin/python" -c "from tide.graph_generator import GraphGenerator; print('tide env OK')")
 fi
 cd "$N/repo"
 bash scripts/run.sh -c "import sys, polars, numpy, nna; print('nna env OK', sys.version.split()[0], 'polars', polars.__version__, 'numpy', numpy.__version__)"
