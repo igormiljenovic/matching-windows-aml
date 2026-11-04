@@ -1,0 +1,59 @@
+# Pre-registration: does the matching window follow the speed of laundering? (fresh Tide data)
+
+Fixed on 2026-11-04, before any of these datasets was generated. Git history timestamps this file. Approved by the author.
+
+## Background, stated openly
+
+On data already inspected, the detector with a longer matching window is much better on IBM AMLworld and SAML-D and much worse on
+Tide, where the generator limits the delay between layering hops to 48 h. The hypothesis below arose from those results, so it can be
+tested only on data that did not exist when it was formed. No public generator of IBM AMLworld is known to us, so the test uses the
+public Tide generator (`~/ext/Tide`, commit `522cceb`).
+
+## Data
+
+Four new datasets, all with `random_seed: 201`, so that background traffic differs as little as the generator allows:
+
+| Dataset | Configuration |
+|---|---|
+| `Tide-HI-s201` | `configs/graph_HI.yaml`, unchanged apart from the seed |
+| `Tide-LI-s201` | `configs/graph.yaml` (the generator's lower illicit ratio), unchanged apart from the seed |
+| `Tide-HI-slow-s201` | as `Tide-HI-s201`, with the delays below multiplied by 6 |
+| `Tide-LI-slow-s201` | as `Tide-LI-s201`, with the delays below multiplied by 6 |
+
+Delays multiplied by 6, and nothing else: `hop_delay_hours` [1, 48] to [6, 288], `inflow_to_withdrawal_delay` [1, 24] to [6, 144],
+`international_delay_days` [1, 7] to [6, 42], `transfer_delay_hours` [1, 8] to [6, 48].
+
+Labels are sealed on conversion (`nna.data.adapters.tide_generated`) and read only by `scripts/v4/tide_fresh_eval.py`, once, after all
+runs have finished. Checks before that use row counts, time ranges and accounts only.
+
+## Methods, all unchanged from the frozen code (`frozen-v2`) apart from the window parameter
+
+Same 40/30/30 periods, same 20 synthetic streams and 64 regions. Windows: 48 h (the frozen detector), 96 h and 288 h. 288 h is 6 times
+48 h, so it is the window that matches the slowed hops. Fusions `rrf_core` and `rrf_v2_v3` as defined in `scripts/v4/e10_fusion.py`.
+
+## Predictions, on test-period AUPRC
+
+- **P1, normal speed.** On `Tide-HI-s201` and `Tide-LI-s201`, 48 h is above 288 h.
+- **P2, slowed.** On `Tide-HI-slow-s201` and `Tide-LI-slow-s201`, 288 h is above 48 h.
+- **P3, interaction.** The ratio of AUPRC at 288 h to AUPRC at 48 h is higher on the slowed dataset than on its normal counterpart,
+  for HI and for LI.
+
+Differences for P1 and P2 are reported with a 95% paired cluster bootstrap interval (200 replicates; laundering attempts and, for
+other rows, senders as clusters). P1 and P2 hold on a dataset only if the interval excludes zero in the predicted direction. P3 is read
+from the point estimates. **The hypothesis is supported only if P1, P2 and P3 all hold on both HI and LI.** Otherwise we report it as not
+supported, with the numbers.
+
+## Descriptive, no prediction
+
+96 h on all four datasets; R@1% and P@100 for every method; `rrf_core` and `rrf_v2_v3` against 48 h; the share of labelled hops within
+48 h on each dataset, measured as in the exploratory analysis.
+
+## Limits known in advance
+
+One seed and one generator, which is synthetic and not the IBM benchmark; the slowed delay is a configuration parameter, not observed
+criminal behaviour. Scores are retrospective, so a longer window delays alarms by up to its length, which this test does not measure.
+
+## Deviations
+
+Bug fixes that do not read labels are allowed and are recorded here with their reason. Any other change after labels are read makes the
+affected result exploratory.
