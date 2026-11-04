@@ -68,6 +68,7 @@ def load(ds: str, dry: bool) -> tuple[pl.DataFrame, dict[str, np.ndarray]]:
             raise ValueError(f"{ds} w{w}: rows do not align")
         scores[f"{w}h"] = clean(f[PRIMARY])
         scores[f"{w}h+v3"] = sum(1.0 / (e10.C + e10.ranks(x)) for x in (scores[f"{w}h"], ch["v3"]))
+    scores["mix"] = sum(1.0 / (e10.C + r) for r in (rk["v2"], e10.ranks(scores["288h"]), rk["v3"], rk["s_choice"], rk["chain"]))
     return rows, scores
 
 
@@ -113,6 +114,7 @@ def evaluate(ds: str, dry: bool, rng) -> dict:
     c = clusters(rows)
     out = {"n": rows.height, "positives": int(y.sum()), "rate": float(y.mean()), "hops_within_48h": hops(rows), "methods": {m: e10.metrics(y, s) for m, s in scores.items()}}
     out["ci_288_minus_48"] = difference(y, c, scores["288h"], scores["48h"], rng)
+    out["ci_mix_minus_48"] = difference(y, c, scores["mix"], scores["48h"], rng)
     print("%-20s pos %6d 48h-share %.2f  " % (ds, out["positives"], out["hops_within_48h"]) + "  ".join(f"{m} {v['auprc'] / out['rate']:.1f}" for m, v in out["methods"].items()) + f"  CI 288-48 [{out['ci_288_minus_48'][0]:+.4f}, {out['ci_288_minus_48'][1]:+.4f}]", flush=True)
     return out
 
@@ -132,8 +134,8 @@ def main() -> None:
         for fam, (normal, slow) in PAIRS.items():
             a, b = res[normal], res[slow]
             r = lambda x: x["methods"]["288h"]["auprc"] / x["methods"]["48h"]["auprc"]
-            v[fam] = {"P1": a["ci_288_minus_48"][1] < 0, "P2": b["ci_288_minus_48"][0] > 0, "P3": r(b) > r(a), "ratio_normal": r(a), "ratio_slow": r(b)}
-        res["verdict"] = {"per_family": v, "supported": all(x["P1"] and x["P2"] and x["P3"] for x in v.values())}
+            v[fam] = {"P4": all(x["methods"]["mix"]["auprc"] >= x["methods"]["48h"]["auprc"] for x in (a, b)), "P1": a["ci_288_minus_48"][1] < 0, "P2": b["ci_288_minus_48"][0] > 0, "P3": r(b) > r(a), "ratio_normal": r(a), "ratio_slow": r(b)}
+        res["verdict"] = {"per_family": v, "supported": all(x["P1"] and x["P2"] and x["P3"] for x in v.values()), "mix_supported": all(x["P4"] for x in v.values())}
         print(json.dumps(res["verdict"], indent=1))
         name = "report.json"
     out = R / "v4/tide_fresh"

@@ -6,7 +6,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"; GEN=~/ext/Tide; PY=~/venvs/tide/bin/python; SEED=201
 L=results/v4/tide_fresh/logs; mkdir -p "$L"
-SETS="Tide-HI-s201 Tide-LI-s201 Tide-HI-slow-s201 Tide-LI-slow-s201"
+SETS="${SETS:-Tide-HI-s201 Tide-LI-s201 Tide-HI-slow-s201 Tide-LI-slow-s201}"
 say() { echo "[$(date '+%F %H:%M')] $*"; }
 
 generate() {  # generate <name>

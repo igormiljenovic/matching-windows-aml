@@ -52,6 +52,18 @@ Added on 2026-11-04, while the first dataset was being generated and before any 
 at 288 h with the 48 h extension (`96h+v3`, `288h+v3`), also descriptive. It comes from an exploratory look at seen data, where keeping the
 extension at 48 h limited the loss of a longer window on Tide. The predictions above do not change.
 
+## The mix, added on 2026-11-04 before any fresh label is read and before its test scores are read anywhere
+
+**mix** is the unweighted reciprocal rank fusion (c = 60) of five lists: the detector at 48 h, the detector at 288 h, the extension at 48 h,
+the counterparty surprise `s_choice` and the chain score at 48 h. It is the mix with the highest mean relative AUPRC among the 19 lists compared
+on validation periods of HI-Small, LI-Small, their slowed copies, SAML-D, TransXion and Tide (`scripts/v4/mix_val.py`, `results/v4/mix_val.json`),
+and it is above the detector at 48 h on all eight. That selection does not count as evidence.
+
+- **P4.** On each of the four fresh datasets, mix has an AUPRC at least that of the detector at 48 h (point estimates, with the paired interval reported).
+
+Runs on the server instead of the laptop, with the same seed. On IBM Medium and Large, where a fresh dataset cannot be generated, mix is reported on
+validation and test as exploratory, because those periods have been inspected (`scripts/v4/mix_eval.py`).
+
 ## Limits known in advance
 
 One seed and one generator, which is synthetic and not the IBM benchmark; the slowed delay is a configuration parameter, not observed

@@ -21,6 +21,12 @@ if [ -f "$N/stage/AMLGentex.tgz" ] && [ ! -x "$HOME/venvs/amlgentex/bin/python" 
     --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
   "$HOME/venvs/amlgentex/bin/python" -c "import torch; print('amlgentex env OK, torch', torch.__version__)"
 fi
+if [ -f "$N/stage/Tide.tgz" ] && [ ! -x "$HOME/venvs/tide/bin/python" ]; then
+  tar -C "$HOME/ext" -xzf "$N/stage/Tide.tgz"
+  "$UV" venv -q --python 3.11 --python-preference only-managed "$HOME/venvs/tide"
+  "$UV" pip install -q --python "$HOME/venvs/tide/bin/python" -r "$HOME/ext/Tide/requirements.txt"
+  (cd "$HOME/ext/Tide" && "$HOME/venvs/tide/bin/python" -c "import tide; print('tide env OK')")
+fi
 cd "$N/repo"
 bash scripts/run.sh -c "import sys, polars, numpy, nna; print('nna env OK', sys.version.split()[0], 'polars', polars.__version__, 'numpy', numpy.__version__)"
 "$HOME/venvs/nna/bin/kaggle" datasets files ealtman2019/ibm-transactions-for-anti-money-laundering-aml | grep -E "Large_Trans" && echo "kaggle OK"
