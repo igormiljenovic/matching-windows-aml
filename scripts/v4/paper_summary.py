@@ -94,6 +94,22 @@ def amlgentex_order() -> dict:
     return {"seeds": rows, "midas_drop_min": min(drops), "midas_drop_max": max(drops), "midas_drop_mean": float(np.mean(drops))}
 
 
+def amlgentex_order_100k() -> dict:
+    """The two seeds of the table in random order within the day, against the frozen evaluation of v3; test period, exploratory."""
+    def score(folder: str, name: str) -> float:
+        lines = (R / folder / "metrics_test.csv").read_text().splitlines()
+        head = lines[0].split(",")
+        rows = [dict(zip(head, x.split(","))) for x in lines[1:]]
+        return next(float(r["auprc"]) for r in rows if r["score"] == name)
+    out = {}
+    for s in (0, 1):
+        e = read(R / f"v3/eval/AMLGentex-100k-s{s}.json")["tx"]
+        d = f"AMLGentex-100k-s{s}-shuf"
+        m, v = score(f"exp_nested/{d}_metis64_w48", "midas_r"), score(f"exp_ensemble/{d}_metis64_R20_e0", "dbl_fisher_wo_fans")
+        out[f"s{s}"] = {"midas_generator": e["midas_r"]["auprc"], "midas_random": m, "midas_drop": 1 - m / e["midas_r"]["auprc"], "v2_generator": e["v2"]["auprc"], "v2_random": v, "v2_change": v / e["v2"]["auprc"] - 1}
+    return out
+
+
 def stability() -> dict:
     seeds = {r["dataset"]: max(abs(x["rel_test"]) for x in r["runs"].values()) for r in read(R / "v4/e4/report.json")}
     return {"max_rel_auprc_change": seeds, "v2_machines_max_abs_diff": read(R / "v4/e9/result.json")["v2_laptop_vs_server_HI_Small"]["test"]["max_abs_diff"]}
@@ -121,7 +137,7 @@ def main() -> None:
     res = {"new_datasets": len(NEW), "q1_auprc": count("Q1_structure_adds"), "q1_recall": count("Q1_recall"), "q2_auprc": count("Q2_nesting_matters"),
            "q3_auprc": count("Q3_beats_best_baseline"), "q3_recall": count("Q3_recall"),
            "families": {f: family(names, calib, flat) for f, names in FAMILIES.items()},
-           "tempo": tempo(), "amlgentex_order": amlgentex_order(), "stability": stability(), "windows_validation": windows()}
+           "tempo": tempo(), "amlgentex_order": amlgentex_order(), "amlgentex_order_100k": amlgentex_order_100k(), "gate": read(R / "v4/n_gate.json")["gate"], "stability": stability(), "windows_validation": windows()}
     Path("docs/replication_summary.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(res, indent=1))
 
