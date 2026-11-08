@@ -73,3 +73,7 @@ criminal behaviour. Scores are retrospective, so a longer window delays alarms b
 
 Bug fixes that do not read labels are allowed and are recorded here with their reason. Any other change after labels are read makes the
 affected result exploratory.
+
+- Server setup, 2026-11-04, no label read: the first generation on the server failed because the generator's `requirements.txt` omits numpy and pandas. The packages were installed in the laptop's versions (commit `d04ac23`).
+- Machine, 2026-11-08, before any fresh label was read: the server became unreachable during round 3 and nothing was retrieved from it. The four fresh datasets are generated and run on the laptop instead, with the same code, seed and commands (`scripts/v4/laptop_r3.sh`), one job at a time. The sealed labels are read once, by `scripts/v4/tide_fresh_eval.py`, on these outputs.
+- IBM, same date: mix is computed on Medium from new 48 h and 288 h scores and the channel files already on the laptop. IBM Large does not fit the laptop, so mix is not evaluated there unless the server returns.
