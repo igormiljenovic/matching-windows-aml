@@ -87,3 +87,6 @@ affected result exploratory.
 
 - Storage, 2026-11-10, before any stage-4 dataset was generated: the Windows disk has 25 GB free and twelve datasets need about
   23 GB, so the raw generator output goes to the WSL disk (`~/stage4_raw`) instead of `data/raw/tide_fresh`. Nothing else changes.
+- Storage, same evening, during the runs and before any stage-4 label was read: the WSL disk is a file on the same Windows disk, so
+  this saved less than expected. Raw generator CSVs are gzip-compressed once their dataset is sealed (stage 3's as well); they are
+  read only when sealing. Nothing else changes.
