@@ -84,3 +84,6 @@ configuration parameter. Scores are retrospective. The matching baseline is one 
 
 Bug fixes that do not read labels are allowed and recorded here with their reason. Any other change after labels are read makes the
 affected result exploratory.
+
+- Storage, 2026-11-10, before any stage-4 dataset was generated: the Windows disk has 25 GB free and twelve datasets need about
+  23 GB, so the raw generator output goes to the WSL disk (`~/stage4_raw`) instead of `data/raw/tide_fresh`. Nothing else changes.

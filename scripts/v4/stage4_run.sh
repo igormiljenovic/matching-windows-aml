@@ -6,6 +6,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"; GEN=~/ext/Tide; PY=~/venvs/tide/bin/python
+RAW="${RAW:-$HOME/stage4_raw}"  # raw generator output on the WSL disk (the Windows disk is nearly full)
 L=results/v4/stage4/logs; mkdir -p "$L"
 SEEDS="${SEEDS:-202 203 204}"
 SETS=""; for S in $SEEDS; do SETS="$SETS Tide-HI-s$S Tide-LI-s$S Tide-HI-slow-s$S Tide-LI-slow-s$S"; done
@@ -13,7 +14,7 @@ say() { echo "[$(date '+%F %H:%M')] $*"; }
 
 generate() {  # generate <name>
   local name=$1 seed=${1##*-s}
-  local base=graph.yaml out="$ROOT/data/raw/tide_fresh/$name" run
+  local base=graph.yaml out="$RAW/$name" run
   [ -f "$out/generated_patterns.json" ] && { say "skip generation of $name"; return 0; }
   case "$name" in *HI*) base=graph_HI.yaml ;; esac
   run=$(mktemp -d); cp -r "$GEN/configs" "$run/configs"; mkdir -p "$out"
@@ -33,7 +34,7 @@ generate() {  # generate <name>
 seal() {  # seal <name>: labels go to a separate file, the stream keeps label 0
   local name=$1
   [ -f "data/processed/fresh_tx_$name.parquet" ] && return 0
-  bash scripts/run.sh -c "from pathlib import Path; from nna.data import adapters as a; d = a.tide_generated('$name', Path('data/raw/tide_fresh/$name')); print(d.shape, int(d['label'].sum()), d['t'].min(), d['t'].max())" > "$L/seal_$name.log" 2>&1 || { say "FAILED seal of $name"; return 1; }
+  bash scripts/run.sh -c "from pathlib import Path; from nna.data import adapters as a; d = a.tide_generated('$name', Path('$RAW/$name')); print(d.shape, int(d['label'].sum()), d['t'].min(), d['t'].max())" > "$L/seal_$name.log" 2>&1 || { say "FAILED seal of $name"; return 1; }
   tail -n 1 "$L/seal_$name.log"
 }
 
