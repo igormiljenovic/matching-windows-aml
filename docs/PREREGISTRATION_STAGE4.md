@@ -1,7 +1,7 @@
 # Pre-registration, stage 4: does the window effect replicate across seeds, and does plain matching show it too?
 
-DRAFT, not yet fixed. It is fixed by the commit that removes this line, after the author has read it and before any dataset of
-stage 4 is generated. Git history timestamps that commit.
+Fixed on 2026-11-10, after the author read and approved it and before any dataset of stage 4 was generated. Git history
+timestamps this commit.
 
 ## Background, stated openly
 
