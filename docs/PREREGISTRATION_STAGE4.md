@@ -90,3 +90,11 @@ affected result exploratory.
 - Storage, same evening, during the runs and before any stage-4 label was read: the WSL disk is a file on the same Windows disk, so
   this saved less than expected. Raw generator CSVs are gzip-compressed once their dataset is sealed (stage 3's as well); they are
   read only when sealing. Nothing else changes.
+- Sensitivity analysis, approved by the author on 2026-11-11 after a second review and recorded before it is run: the labels of
+  stage 4 (second reading) and of stage 3 (third reading) are read again by `scripts/v4/stage4_paired.py`, on the saved scores, for
+  two things. (a) A paired bootstrap: the same cluster weights (laundering attempts, and senders for the other rows) in the normal and
+  the slowed stream of a pair, so that the interval of C keeps the covariance between the arms; 2000 replicates, seed 20261112,
+  everything else as above. (b) A description of what the longer window changes for the matching: per stream and label, the share
+  of test transactions whose number of candidate inflows grows from 48 h to 288 h (cap 64) and whose matching score changes. The
+  independent bootstrap above stays the primary result; the paired one is reported as a sensitivity analysis, and nothing in this
+  protocol changes.
