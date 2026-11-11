@@ -1,6 +1,6 @@
 """Tables of the paper, generated from the result files so that no number in a table is copied by hand.
 
-table_tide.tex     the pre-registered test on fresh Tide data (results/v4/tide_fresh/report.json)
+table_tide.tex     the paired Tide test of stages 3 and 4 (results/v4/stage4/report.json, reanalysis_s201.json)
 table_results.tex  the fused ranking and its parts on all other datasets, test periods (results/v4/mix/*.json),
                    with the best baseline from docs/final_criteria_v2.json where all three baselines were run
 """
@@ -77,17 +77,39 @@ def results_table() -> None:
     print("\n".join(lines))
 
 
-TIDE = [("Tide-HI-s201", "HI"), ("Tide-HI-slow-s201", "HI, slowed"), ("Tide-LI-s201", "LI"), ("Tide-LI-slow-s201", "LI, slowed")]
+# Pairs of the paired Tide test: stage 3 (seed 201; intervals from the documented reanalysis with 2000 replicates) and
+# stage 4 (seeds 202-204). Lifts do not depend on the number of replicates.
+PAIRS = [("HI", 201), ("LI", 201), ("HI", 202), ("LI", 202), ("HI", 203), ("LI", 203), ("HI", 204), ("LI", 204)]
+S3 = ROOT / "results/v4/stage4/reanalysis_s201.json"
+S4 = ROOT / "results/v4/stage4/report.json"
+
+
+def pp(x: float) -> str:
+    return ("+" if x >= 0 else "$-$") + f"{abs(100 * x):.1f}"
+
+
+def pp_ci(lo: float, hi: float) -> str:
+    s = rf"\ci{{{pp(lo)}}}{{{pp(hi)}}}"
+    return rf"\textbf{{{s}}}" if lo > 0 or hi < 0 else s
 
 
 def tide_table() -> None:
-    r = json.loads((ROOT / "results/v4/tide_fresh/report.json").read_text())
+    s3, s4 = json.loads(S3.read_text()), json.loads(S4.read_text())
     lines = []
-    for key, name in TIDE:
-        d = r[key]; m = d["methods"]; rate = d["rate"]
-        lines.append(" & ".join([name, f"{100 * d['hops_within_48h']:.0f}", f"{100 * rate:.2f}",
-                                 lift(m["48h"]["auprc"] / rate), lift(m["288h"]["auprc"] / rate), lift(m["mix"]["auprc"] / rate),
-                                 ci(*d["ci_288_minus_48"]), ci(*d["ci_mix_minus_48"])]) + r" \\")
+    for ratio, seed in PAIRS:
+        r = s3 if seed == 201 else s4
+        n, sl = r["arms"][f"Tide-{ratio}-s{seed}"], r["arms"][f"Tide-{ratio}-slow-s{seed}"]
+        p = r["pairs"][f"{ratio}-s{seed}"]
+
+        def L(a: dict, m: str) -> str:
+            return lift(a["methods"][m]["auprc"] / a["rate"])
+
+        if seed == 202 and ratio == "HI":
+            lines.append(r"\midrule")
+        name = f"{ratio}, {seed}" + (r"$^\dagger$" if seed == 201 else "")
+        lines.append(" & ".join([name, L(n, "48h"), L(n, "288h"), L(sl, "48h"), L(sl, "288h"),
+                                 L(n, "match_m48"), L(sl, "match_m288"), pp(p["C_detector"]),
+                                 pp_ci(*p["ci_C_detector"])]) + r" \\")
     out = Path(__file__).with_name("table_tide.tex")
     out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(lines))
