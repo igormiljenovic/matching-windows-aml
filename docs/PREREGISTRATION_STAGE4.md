@@ -98,3 +98,12 @@ affected result exploratory.
   of test transactions whose number of candidate inflows grows from 48 h to 288 h (cap 64) and whose matching score changes. The
   independent bootstrap above stays the primary result; the paired one is reported as a sensitivity analysis, and nothing in this
   protocol changes.
+- Tie rule of AP, approved by the author on 2026-11-11 after a third review and recorded before it is run: AP above is
+  scikit-learn's average precision after ties are broken by row order (time order of the test rows), as in stages 1 to 3. A
+  label-free census of the saved scores found almost no ties for the detector (groups of at most ten rows, none in the top 1%)
+  but many for the matching baseline (about 72% of the rows tied, including about 98% of the top 1%, because an exact amount
+  match gives the maximal score). The labels of stage 4 (third reading) and of stage 3 (fourth reading) are therefore read again
+  by `scripts/v4/stage4_ties.py`, on the saved scores, to compute AP with tied scores grouped (scikit-learn's own rule) for every
+  method, and the intervals of C (detector, matching, count-adjusted matching) with the statistics above: 2000 replicates, arms
+  resampled independently, generator seed 20261113. The row-order results stay the primary result; this is reported as a
+  sensitivity analysis, and nothing in this protocol changes.

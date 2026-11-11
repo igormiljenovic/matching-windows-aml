@@ -81,3 +81,6 @@ affected result exploratory.
 - Sensitivity analysis, approved by the author on 2026-11-11 and recorded before it is run: the labels of the four fresh datasets are
   read a third time by `scripts/v4/stage4_paired.py` (see `docs/PREREGISTRATION_STAGE4.md`, deviations), on the same scores. The
   verdict above stays the result of this protocol.
+- Tie rule, approved by the author on 2026-11-11 and recorded before it is run: the labels of the four fresh datasets are read a
+  fourth time by `scripts/v4/stage4_ties.py` (see `docs/PREREGISTRATION_STAGE4.md`, deviations), on the same scores. The verdict
+  above stays the result of this protocol.
