@@ -85,7 +85,7 @@ S4 = ROOT / "results/v4/stage4/report.json"
 
 
 def pp(x: float) -> str:
-    return ("+" if x >= 0 else "$-$") + f"{abs(100 * x):.1f}"
+    return ("" if x >= 0 else "$-$") + f"{abs(100 * x):.1f}"
 
 
 def pp_ci(lo: float, hi: float) -> str:
@@ -107,7 +107,7 @@ def tide_table() -> None:
         if seed == 202 and ratio == "HI":
             lines.append(r"\midrule")
         name = f"{ratio}, {seed}" + (r"$^\dagger$" if seed == 201 else "")
-        lines.append(" & ".join([name, L(n, "48h"), L(n, "288h"), L(sl, "48h"), L(sl, "288h"),
+        lines.append(" & ".join([name, f"{100 * n['rate']:.2f}, {100 * sl['rate']:.2f}", L(n, "48h"), L(n, "288h"), L(sl, "48h"), L(sl, "288h"),
                                  L(n, "match_m48"), L(sl, "match_m288"), pp(p["C_detector"]),
                                  pp_ci(*p["ci_C_detector"])]) + r" \\")
     out = Path(__file__).with_name("table_tide.tex")
