@@ -56,3 +56,34 @@ Reported as well, without changing the decision:
 
 The same multi-window scan applied to count-adjusted matching. It is computed after this check and does not affect the GO
 decision, but the confirmatory pre-registration must compare against it.
+
+## Result (added 2026-11-12 after the check ran; nothing above was changed)
+
+`scripts/v5/feasibility.py`, `results/v5/feasibility/report.json`. AP on the validation periods, and the ratio of each multi-window
+variant to the oracle window:
+
+| Dataset | Oracle | AP 48 / 96 / 288 / 672 h | MW-min | MW-cauchy | MW-fisher |
+|---|---|---|---|---|---|
+| Tide-HI | 48 | 0.046 / 0.026 / 0.007 / 0.004 | 0.46 | 0.48 | 0.42 |
+| Tide-LI | 48 | 0.026 / 0.015 / 0.004 / 0.002 | 0.45 | 0.48 | 0.48 |
+| HI-Small | 96 | 0.108 / 0.144 / 0.130 / 0.130 | 0.90 | 0.99 | 1.05 |
+| LI-Small | 96 | 0.024 / 0.047 / 0.039 / 0.039 | 0.82 | 0.95 | 0.96 |
+| SAML-D | 288 | 0.025 / 0.028 / 0.036 / 0.033 | 1.05 | 1.08 | 1.19 |
+| TransXion | 48 | 0.010 / 0.006 / 0.005 / 0.005 | 0.55 | 0.71 | 1.08 |
+| HI-Small-f6 | 288 | 0.048 / 0.076 / 0.088 / 0.088 | 0.95 | 1.02 | 0.93 |
+| LI-Small-f6 | 288 | 0.007 / 0.019 / 0.021 / 0.021 | 0.89 | 0.97 | 0.84 |
+
+**Decision by the rule above: NO-GO.** No variant reaches 0.80 on all eight; all fail on both Tide sets (0.42–0.48).
+
+Diagnosis, exploratory:
+
+- Each window is calibrated on unlabelled rows: 0.085–0.10% have p ≤ 10^-3 at every window, near the nominal 0.1%.
+- The legitimate rows that reach p ≤ 10^-3 are largely different rows in different windows. The window with the smallest p is
+  spread evenly over the four among those rows.
+- On Tide the laundering signal sits only in short windows: 8% of positives reach p ≤ 10^-3 at 48 h, 0.9% at 672 h.
+- Scanning four windows therefore multiplies the extreme legitimate rows by about four and adds almost no positives. Ranking AP
+  falls to roughly half, whatever the correction, because a correction changes the p-values but not the ranking.
+- Where the signal appears in all windows (the IBM sets, SAML-D), the scan loses little or even gains.
+
+Under these conditions a scan over windows cannot remove the dependence on the window: the cost is in the ranking, not in the
+calibration.
