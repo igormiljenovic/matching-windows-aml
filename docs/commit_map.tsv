@@ -21,59 +21,53 @@ db5abd7	93acbab	2026-10-23	Paper: TU Wien affiliation, repository available on r
 4b6425b	c6e7901	2026-10-29	Paper revision after reviewer feedback: chance level and lift, all baselines, criteria gro
 a6d2c2d	2a1a9e6	2026-10-30	Paper revision after review: post-hoc analyses, typology table, corrected claims
 64e931b	a768865	2026-10-30	Freeze v3: structural comparison with the nested null ensemble, evaluation pipeline
-3bc7028	1e0ffaf	2026-11-02	Add the working plan to the INFOTEH deadline; record the status of the later studies
-3bc7028	6ddb89d	2026-11-02	Record the frozen v3 evaluation: results, deviations, exploratory diagnostics, server scri
-3bc7028	ea51065	2026-11-02	E0: optional validation scores in exp_ensemble, rerun and regression check
-5e41b57	1e0ffaf	2026-11-02	Add the working plan to the INFOTEH deadline; record the status of the later studies
-5e41b57	6ddb89d	2026-11-02	Record the frozen v3 evaluation: results, deviations, exploratory diagnostics, server scri
-5e41b57	ea51065	2026-11-02	E0: optional validation scores in exp_ensemble, rerun and regression check
-b104aa3	1e0ffaf	2026-11-02	Add the working plan to the INFOTEH deadline; record the status of the later studies
-b104aa3	6ddb89d	2026-11-02	Record the frozen v3 evaluation: results, deviations, exploratory diagnostics, server scri
-b104aa3	ea51065	2026-11-02	E0: optional validation scores in exp_ensemble, rerun and regression check
-85fdb1f	bef8f92	2026-11-02	E1, E2, E5 tooling: order within AMLGentex steps, tempo intervention, cases prototype
-adabe2c	9b1bd05	2026-11-02	E1 audit of AMLGentex; sealed adapters for the new datasets of v4
-c76a10d	f40d952	2026-11-02	Round 1 on the server: whole Large splits, cross-machine rerun, activity of the Ethereum l
-666eb7d	93aa139	2026-11-02	Cases: Berk-Jones statistic as an alternative, added before any result of the prototype
-9f6f7d0	415c7cc	2026-11-02	Paper: header, first-page style and Letter format of the INFOTEH template; E4 seed study s
-e0dbcf0	233dd94	2026-11-02	Plan: status of round 1 and the order of the safe paper version
-824ae1f	65077d6	2026-11-02	E9: v2 reproduces across machines; p_struct of v3 does not reproduce even on one machine
-0509894	702b63c	2026-11-02	E5 and E10: cases give no concentration on IBM validation periods; rank fusion of channels
-c67a9b2	ad38035	2026-11-02	Move the Medium part of F2 and E4 to the server; report for gate G1
-0020583	eb60512	2026-11-03	E3 by the rule: the cut is not an important cause; E6: the Ethereum labels need a closer l
-fbe3867	278b164	2026-11-03	G1: the cases do not pass; tempo is the largest cause found; Ethereum labels do not fit a 
-7448553	421c66c	2026-11-03	Report for gate G1 in plain language
-8f08519	65cf096	2026-11-03	Round 2 of v4 development: longer windows and rank fusion on all families, gate N1-N4
-43b3ad7	b8845a8	2026-11-03	exp_nested: no typology table when no score for it was computed
-2e50940	4533adf	2026-11-03	E11 pilot: both windows pass, 96 h is better at the normal tempo and 288 h at the slow one
-030b36e	3180a10	2026-11-04	Server lane of AMLGentex: set the seed before the names that use it
-0f59b81	dd01121	2026-11-04	Safe version of the paper: replication on new data, corrected claims, 6 pages
-a3bbe4a	2b6dd67	2026-11-04	Tide in the window sentence: longer windows lose there, interim gate recorded
-d76c6a8	ad76bc1	2026-11-04	Gate N1-N4 read on all six families: it fails, outcome D, no v4 freeze
-00692fe	7ae0d64	2026-11-04	Plan: server cleaned after the checksums of the results matched
-c741494	fbfeb51	2026-11-04	Pre-registration of a fresh Tide test: the window should follow the speed of laundering
-bcacc20	c0a3322	2026-11-04	Fresh Tide script: set the name before the variables that use it
-c47e555	8e1ad99	2026-11-04	Fresh Tide test: also report the longer window fused with the 48 h extension
-047fa36	d3e9ee8	2026-11-04	Fix one mix before its test scores are read, and round 3 on the server
-d04ac23	4ad0289	2026-11-04	Server setup of Tide: the packages its requirements leave out, and a check that really imp
-4064665	bcb7f79	2026-11-08	Round 3 moves to the laptop: the server became unreachable before any fresh label was read
-9996f2b	6ba8245	2026-11-09	The mix on the remaining datasets, on the laptop: controls and AMLGentex 100k
-4ea88c9	56fccb5	2026-11-09	Evaluate the mix on the control datasets, test period only
-3af99da	2c502ad	2026-11-10	Deviation log: reopening for the speed hypothesis, the server loss, rounds 3 and 4 on the 
-8b5c6fd	5beca93	2026-11-10	Paper rewritten around the fused ranking: the effect of laundering speed
-002120e	d3739a9	2026-11-10	Paper: criteria split into detection outcomes and engineering/process rules; baselines' or
-fbb01cb	e1537c8	2026-11-10	Paper: corrections after the anonymous review (step 1)
-b67fcc9	c42bfba	2026-11-10	Stage 4 prepared (draft protocol, not yet fixed): matching baseline, pairing check, runs, 
-f13d86d	691aebc	2026-11-10	Stage 4 protocol fixed: approved by the author, before any stage-4 data exist
-13cc264	ec185fb	2026-11-10	Stage 4: raw generator output on the WSL disk (Windows disk nearly full); recorded as a de
-cdc3d19	cfd017d	2026-11-10	Stage 4: raw CSVs compressed after sealing (disk space); recorded as a deviation before an
-7b3616d	05dadd7	2026-11-11	Paper: rebuilt around the paired Tide test (stages 3 and 4); new title, Table II and Fig. 
-d87310d	5e6dce8	2026-11-11	Stage 4: paired-bootstrap sensitivity analysis and candidate diagnostic recorded as a devi
-bcd78cc	5fc3126	2026-11-11	Stage 4: paired-bootstrap sensitivity analysis and candidate diagnostic (tested with --dry
-727db52	1fb0d9e	2026-11-11	Paper: second review addressed; paired-bootstrap sensitivity and candidate diagnostic in S
-c3e46a0	8a40bc0	2026-11-11	Stage 4: tie-rule sensitivity analysis (grouped ties in AP) recorded as a deviation before
-88ae9db	ce5676e	2026-11-11	Paper: third review, text edits (paired-bootstrap sentence with replicates and correlation
-da3ba08	86b06b4	2026-11-12	Paper: tie-rule sensitivity (grouped ties) in Section V; AP tie handling stated in Section
-ab4116d	47f1506	2026-11-12	Paper: final review (tie-breaking sentence for AP and P@100, tie sensitivity wording, plai
-9114ba9	b34c553	2026-11-12	Stage 5: feasibility plan for a multi-window detector (methods and decision rule fixed bef
-3b3f466	2a6c2bc	2026-11-12	Stage 5 feasibility: NO-GO by the pre-written rule (multi-window scan fails on both seen T
-4f96e1d	ceefa8a	2026-11-12	Paper: one Discussion sentence on the exploratory multi-window check (combining calibrated
+3bc7028	0aafd24	2026-11-02	Add the working plan to the INFOTEH deadline; record the status of the later studies
+5e41b57	0aafd24	2026-11-02	Add the working plan to the INFOTEH deadline; record the status of the later studies
+b104aa3	0aafd24	2026-11-02	Add the working plan to the INFOTEH deadline; record the status of the later studies
+85fdb1f	68b54e0	2026-11-02	E1, E2, E5 tooling: order within AMLGentex steps, tempo intervention, cases prototype
+adabe2c	00c90f1	2026-11-02	E1 audit of AMLGentex; sealed adapters for the new datasets of v4
+c76a10d	44c4119	2026-11-02	Round 1 on the server: whole Large splits, cross-machine rerun, activity of the Ethereum l
+666eb7d	4181533	2026-11-02	Cases: Berk-Jones statistic as an alternative, added before any result of the prototype
+9f6f7d0	1873421	2026-11-02	Paper: header, first-page style and Letter format of the INFOTEH template; E4 seed study s
+e0dbcf0	-	2026-11-02	(changed only the internal working plan; not published) Plan: status of round 1 and the order of the safe paper version
+824ae1f	898de8b	2026-11-02	E9: v2 reproduces across machines; p_struct of v3 does not reproduce even on one machine
+0509894	f35905c	2026-11-02	E5 and E10: cases give no concentration on IBM validation periods; rank fusion of channels
+c67a9b2	cb09a22	2026-11-02	Move the Medium part of F2 and E4 to the server; report for gate G1
+0020583	03a8c59	2026-11-03	E3 by the rule: the cut is not an important cause; E6: the Ethereum labels need a closer l
+fbe3867	b4ca59e	2026-11-03	G1: the cases do not pass; tempo is the largest cause found; Ethereum labels do not fit a 
+7448553	053052a	2026-11-03	Report for gate G1 in plain language
+8f08519	b4733a3	2026-11-03	Round 2 of v4 development: longer windows and rank fusion on all families, gate N1-N4
+43b3ad7	6650e58	2026-11-03	exp_nested: no typology table when no score for it was computed
+2e50940	5f9198c	2026-11-03	E11 pilot: both windows pass, 96 h is better at the normal tempo and 288 h at the slow one
+030b36e	ac5fe10	2026-11-04	Server lane of AMLGentex: set the seed before the names that use it
+0f59b81	f409c8d	2026-11-04	Safe version of the paper: replication on new data, corrected claims, 6 pages
+a3bbe4a	079613b	2026-11-04	Tide in the window sentence: longer windows lose there, interim gate recorded
+d76c6a8	97c5e87	2026-11-04	Gate N1-N4 read on all six families: it fails, outcome D, no v4 freeze
+00692fe	-	2026-11-04	(changed only the internal working plan; not published) Plan: server cleaned after the checksums of the results matched
+c741494	6b011e5	2026-11-04	Pre-registration of a fresh Tide test: the window should follow the speed of laundering
+bcacc20	f234c78	2026-11-04	Fresh Tide script: set the name before the variables that use it
+c47e555	c9ff4ab	2026-11-04	Fresh Tide test: also report the longer window fused with the 48 h extension
+047fa36	cdd2972	2026-11-04	Fix one mix before its test scores are read, and round 3 on the server
+d04ac23	0917ae2	2026-11-04	Server setup of Tide: the packages its requirements leave out, and a check that really imp
+4064665	93d0d3f	2026-11-08	Round 3 moves to the laptop: the server became unreachable before any fresh label was read
+9996f2b	199500b	2026-11-09	The mix on the remaining datasets, on the laptop: controls and AMLGentex 100k
+4ea88c9	4bbb665	2026-11-09	Evaluate the mix on the control datasets, test period only
+3af99da	-	2026-11-10	(changed only the internal working plan; not published) Deviation log: reopening for the speed hypothesis, the server loss, rounds 3 and 4 on the 
+8b5c6fd	08bb268	2026-11-10	Paper rewritten around the fused ranking: the effect of laundering speed
+002120e	42d3037	2026-11-10	Paper: criteria split into detection outcomes and engineering/process rules; baselines' or
+fbb01cb	9b8a242	2026-11-10	Paper: corrections after the anonymous review (step 1)
+b67fcc9	f5a6663	2026-11-10	Stage 4 prepared (draft protocol, not yet fixed): matching baseline, pairing check, runs, 
+f13d86d	d1047bf	2026-11-10	Stage 4 protocol fixed: approved by the author, before any stage-4 data exist
+13cc264	baed576	2026-11-10	Stage 4: raw generator output on the WSL disk (Windows disk nearly full); recorded as a de
+cdc3d19	dccd306	2026-11-10	Stage 4: raw CSVs compressed after sealing (disk space); recorded as a deviation before an
+7b3616d	99894ed	2026-11-11	Paper: rebuilt around the paired Tide test (stages 3 and 4); new title, Table II and Fig. 
+d87310d	0a89d52	2026-11-11	Stage 4: paired-bootstrap sensitivity analysis and candidate diagnostic recorded as a devi
+bcd78cc	33e823f	2026-11-11	Stage 4: paired-bootstrap sensitivity analysis and candidate diagnostic (tested with --dry
+727db52	953249b	2026-11-11	Paper: second review addressed; paired-bootstrap sensitivity and candidate diagnostic in S
+c3e46a0	03fa744	2026-11-11	Stage 4: tie-rule sensitivity analysis (grouped ties in AP) recorded as a deviation before
+88ae9db	8c98eb5	2026-11-11	Paper: third review, text edits (paired-bootstrap sentence with replicates and correlation
+da3ba08	b7ef13e	2026-11-12	Paper: tie-rule sensitivity (grouped ties) in Section V; AP tie handling stated in Section
+ab4116d	a0ffceb	2026-11-12	Paper: final review (tie-breaking sentence for AP and P@100, tie sensitivity wording, plai
+9114ba9	ad50024	2026-11-12	Stage 5: feasibility plan for a multi-window detector (methods and decision rule fixed bef
+3b3f466	725980e	2026-11-12	Stage 5 feasibility: NO-GO by the pre-written rule (multi-window scan fails on both seen T
+4f96e1d	1cce936	2026-11-12	Paper: one Discussion sentence on the exploratory multi-window check (combining calibrated
