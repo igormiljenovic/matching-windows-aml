@@ -1,0 +1,200 @@
+{
+ "HI-s202": {
+  "rows": [
+   6914462,
+   6914462
+  ],
+  "identical": 6904525,
+  "identical_share": 0.9985628672194597,
+  "periods": [
+   [
+    145,
+    254,
+    363
+   ],
+   [
+    145,
+    254,
+    363
+   ]
+  ],
+  "differing_normal": {
+   "burn_in": 3272,
+   "validation": 3369,
+   "test": 3236,
+   "after": 60
+  },
+  "differing_slowed": {
+   "burn_in": 2907,
+   "validation": 3166,
+   "test": 3549,
+   "after": 315
+  },
+  "paired": true
+ },
+ "LI-s202": {
+  "rows": [
+   7018280,
+   7018280
+  ],
+  "identical": 7012730,
+  "identical_share": 0.9992092079540856,
+  "periods": [
+   [
+    145,
+    254,
+    363
+   ],
+   [
+    145,
+    254,
+    363
+   ]
+  ],
+  "differing_normal": {
+   "burn_in": 2262,
+   "validation": 1618,
+   "test": 1653,
+   "after": 17
+  },
+  "differing_slowed": {
+   "burn_in": 1997,
+   "validation": 1669,
+   "test": 1746,
+   "after": 138
+  },
+  "paired": true
+ },
+ "HI-s203": {
+  "rows": [
+   7164263,
+   7164263
+  ],
+  "identical": 7153930,
+  "identical_share": 0.9985577023065736,
+  "periods": [
+   [
+    145,
+    254,
+    363
+   ],
+   [
+    145,
+    254,
+    363
+   ]
+  ],
+  "differing_normal": {
+   "burn_in": 3040,
+   "validation": 3565,
+   "test": 3653,
+   "after": 75
+  },
+  "differing_slowed": {
+   "burn_in": 2673,
+   "validation": 3544,
+   "test": 3685,
+   "after": 431
+  },
+  "paired": true
+ },
+ "LI-s203": {
+  "rows": [
+   7346519,
+   7346519
+  ],
+  "identical": 7340627,
+  "identical_share": 0.9991979875094585,
+  "periods": [
+   [
+    145,
+    254,
+    363
+   ],
+   [
+    145,
+    254,
+    363
+   ]
+  ],
+  "differing_normal": {
+   "burn_in": 2258,
+   "validation": 1689,
+   "test": 1920,
+   "after": 25
+  },
+  "differing_slowed": {
+   "burn_in": 2013,
+   "validation": 1719,
+   "test": 1921,
+   "after": 239
+  },
+  "paired": true
+ },
+ "HI-s204": {
+  "rows": [
+   6630093,
+   6630093
+  ],
+  "identical": 6620572,
+  "identical_share": 0.9985639718779209,
+  "periods": [
+   [
+    145,
+    254,
+    363
+   ],
+   [
+    145,
+    254,
+    363
+   ]
+  ],
+  "differing_normal": {
+   "burn_in": 2854,
+   "validation": 3201,
+   "test": 3390,
+   "after": 76
+  },
+  "differing_slowed": {
+   "burn_in": 2637,
+   "validation": 2933,
+   "test": 3608,
+   "after": 343
+  },
+  "paired": true
+ },
+ "LI-s204": {
+  "rows": [
+   6563235,
+   6563235
+  ],
+  "identical": 6558100,
+  "identical_share": 0.9992176114370429,
+  "periods": [
+   [
+    145,
+    254,
+    363
+   ],
+   [
+    145,
+    254,
+    363
+   ]
+  ],
+  "differing_normal": {
+   "burn_in": 1369,
+   "validation": 1687,
+   "test": 2031,
+   "after": 48
+  },
+  "differing_slowed": {
+   "burn_in": 1221,
+   "validation": 1584,
+   "test": 2102,
+   "after": 228
+  },
+  "paired": true
+ }
+}
