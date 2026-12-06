@@ -46,17 +46,19 @@ new data stayed sealed until the stage's evaluation. The commit history is the r
 | 1. Benchmark of the frozen detector | `docs/PREREGISTRATION.md` | commit `6bbae02` (2026-10-20); tags `frozen-v1`, `frozen-v2` | `docs/final_report_v2.md`, `docs/final_criteria_v2.json` |
 | 2. Extended detector on new data | `docs/PREREGISTRATION.md` (v3 part) | tag `frozen-v3` (2026-10-30) | `docs/V3_EVALUATION.md` |
 | Exploratory development | `docs/PLAN_v4.md` | 2026-11-02 | `docs/G1_REPORT.md`, `docs/N_GATE_REPORT.md` |
-| 3. Fresh Tide data: window and speed | `docs/PREREGISTRATION_TIDE.md` | commit `fbfeb51` (2026-11-04) | `results/v4/tide_fresh/report.json` |
-| 4. Replication on three new seeds | `docs/PREREGISTRATION_STAGE4.md` | commit `691aebc` (2026-11-10) | `results/v4/stage4/` |
-| 5. Feasibility of a multi-window detector | `docs/STAGE5_FEASIBILITY.md` | commit `b34c553` (2026-11-12) | NO-GO, recorded in the same file |
+| 3. Fresh Tide data: window and speed | `docs/PREREGISTRATION_TIDE.md` | commit `6b011e5` (2026-11-04) | `results/v4/tide_fresh/report.json` |
+| 4. Replication on three new seeds | `docs/PREREGISTRATION_STAGE4.md` | commit `d1047bf` (2026-11-10) | `results/v4/stage4/` |
+| 5. Feasibility of a multi-window detector | `docs/STAGE5_FEASIBILITY.md` | commit `ad50024` (2026-11-12) | NO-GO, recorded in the same file |
 
 Deviations from a protocol are logged in the protocol file itself (and in appendix B of the plan), with the time they
 were recorded relative to reading any label. Tag `paper2` marks the version of the paper written after stage 4.
 
 Before publication the history was cleaned: local file paths and a personal name were masked and commit-message
 trailers were removed. This changed every commit hash. Documents written during the work cite the original short
-hashes; `docs/commit_map.tsv` maps each original hash to the one in this repository. The working plan and the two gate
-reports were written in Bosnian and are given here in English translation; the original text is in the history.
+hashes; `docs/commit_map.tsv` maps each original hash to the one in this repository. The two gate reports were
+written in Bosnian and are given in English translation, with the original text in the history. The working plan
+(`docs/PLAN_v4.md`) is published only in its final version, translated into English and edited (internal coordination
+notes removed); three commits that changed only the plan are therefore not part of this history.
 
 ## Reproducing the paper
 
@@ -94,6 +96,10 @@ cd paper && pdflatex main.tex && pdflatex main.tex
 ```
 
 Unit tests: `bash scripts/run.sh -m pytest`.
+
+## License
+
+Code and documents: MIT (see `LICENSE`). The datasets are not part of this repository.
 
 ## Data
 
