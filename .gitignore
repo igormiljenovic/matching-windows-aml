@@ -15,3 +15,4 @@ paper/*.synctex.gz
 
 # pilot outputs: keep the JSON/CSV summaries, not the per-account parquet files
 pilot/**/results*/*.parquet
+/data
