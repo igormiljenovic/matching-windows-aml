@@ -1,46 +1,102 @@
-# Nested Multiscale Null Models for AML Detection in Transaction Graph Streams
+# matching-windows-aml
 
-Research code for an unsupervised, statistically calibrated detector of money-laundering
-structures in transaction streams. Inspired by nested numerical weather prediction
-(a global model supplies boundary conditions to a regional model, which drives a local one)
-and by ensemble forecasting: the observed graph is compared against an ensemble of graphs
-drawn from a nested null model, and structures that are "least random" are flagged with
-false-discovery-rate control.
+Code, pre-specified protocols and result summaries for the paper
 
-## Layout
+> I. Miljenović, "Matching Windows and Laundering Delays in Unsupervised Transaction Ranking,"
+> 26th International Symposium INFOTEH-JAHORINA, March 2027 (student paper).
+
+Many unsupervised detectors of money laundering link an account's outgoing payment to an earlier incoming payment
+within a fixed time window. The paper tests how the best window depends on how fast laundering moves. With the public
+Tide generator, paired transaction streams were produced in which only the laundering delays were scaled sixfold
+(three new generator seeds and two illicit ratios, under a protocol fixed before the data existed). A 48-hour window
+ranked laundering better under normal delays and a 288-hour window after slowing, in every pair, and plain amount
+matching showed the same reversal. A window much longer than the delays lost about 80% of the average precision, while
+even a window matched to slow laundering recovered only a small part of it.
+
+The repository also contains the detector used in the paper: amount matching within a window, chains of matched hops,
+and calibration against a nested null model of counterparty choice (`src/nna`).
+
+## Repository layout
 
 ```
-src/nna/
-  data/       dataset loaders and normalisation (IBM AMLworld, Elliptic)
-  stream/     time-ordered event stream, windows, incremental state
-  partition/  regions of the graph (METIS, Leiden, temporal-aware) = scales' spatial units
-  models/     null models per scale: global (inter-region flows), regional, local
-  scoring/    surprise (-log p), flow conservation, motif/ensemble tests, FDR
-  baselines/  MIDAS-R, FlowScope, isolation forest, ...
-  eval/       metrics (AUPRC, precision@k, per-typology recall), protocols
-scripts/      entry points (setup, download, prepare, experiments)
-configs/      experiment configurations
-paper/        IEEE LaTeX source
-data/         raw + processed data (git-ignored)
-results/      experiment outputs (git-ignored)
+src/nna/          the detector and its parts
+  data/           dataset adapters and registry (IBM AMLworld, SAML-D, TransXion, Tide, AMLGentex, PaySim,
+                  Ethereum phishing, Elliptic); labels of new datasets are sealed in separate files
+  partition/      METIS regions
+  models/         nested null model of counterparty choice and its simulator
+  scoring/        pass-through (amount matching), chains, Fisher combination, calibration, structural tests
+  baselines/      MIDAS-R, FlowScope, amount-and-time matching
+  eval/           periods, metrics, cluster bootstrap
+scripts/          stage 1 entry points (scripts/), stage 2 (scripts/v3/), development and stages 3-4 (scripts/v4/),
+                  stage 5 feasibility check (scripts/v5/); server/ folders hold the scripts used on a rented server
+docs/             protocols, deviation logs, reports and the working plan (see below)
+results/          summaries of the results the paper reports (JSON); raw scores are not included
+paper/            LaTeX source of the paper; its tables and figure are generated from results/ and docs/
+pilot/            early structural pilot on development data
+tests/            unit tests (pytest)
 ```
 
-## Environment (WSL, Debian)
+## How the work was done
+
+The project ran in stages. Before each stage its success criteria were written down and committed, and the labels of
+new data stayed sealed until the stage's evaluation. The commit history is the record of that order.
+
+| Stage | Protocol | Fixed | Outcome |
+|---|---|---|---|
+| 1. Benchmark of the frozen detector | `docs/PREREGISTRATION.md` | commit `6bbae02` (2026-10-20); tags `frozen-v1`, `frozen-v2` | `docs/final_report_v2.md`, `docs/final_criteria_v2.json` |
+| 2. Extended detector on new data | `docs/PREREGISTRATION.md` (v3 part) | tag `frozen-v3` (2026-10-30) | `docs/V3_EVALUATION.md` |
+| Exploratory development | `docs/PLAN_v4.md` | 2026-11-02 | `docs/G1_REPORT.md`, `docs/N_GATE_REPORT.md` |
+| 3. Fresh Tide data: window and speed | `docs/PREREGISTRATION_TIDE.md` | commit `fbfeb51` (2026-11-04) | `results/v4/tide_fresh/report.json` |
+| 4. Replication on three new seeds | `docs/PREREGISTRATION_STAGE4.md` | commit `691aebc` (2026-11-10) | `results/v4/stage4/` |
+| 5. Feasibility of a multi-window detector | `docs/STAGE5_FEASIBILITY.md` | commit `b34c553` (2026-11-12) | NO-GO, recorded in the same file |
+
+Deviations from a protocol are logged in the protocol file itself (and in appendix B of the plan), with the time they
+were recorded relative to reading any label. Tag `paper2` marks the version of the paper written after stage 4.
+
+Before publication the history was cleaned: local file paths and a personal name were masked and commit-message
+trailers were removed. This changed every commit hash. Documents written during the work cite the original short
+hashes; `docs/commit_map.tsv` maps each original hash to the one in this repository. The working plan and the two gate
+reports were written in Bosnian and are given here in English translation; the original text is in the history.
+
+## Reproducing the paper
+
+Everything was run in WSL (Debian) on a laptop; IBM Large and parts of the development used a rented server.
 
 ```bash
-bash scripts/setup_env.sh        # creates ~/venvs/nna
-bash scripts/download_data.sh    # HI-Small, LI-Small, Elliptic (~1.9 GB); SPLITS="HI-Medium" for more
-bash scripts/run.sh scripts/prepare_data.py --splits HI-Small LI-Small
+bash scripts/setup_env.sh                 # virtualenv ~/venvs/nna
+bash scripts/download_data.sh             # IBM AMLworld Small splits and Elliptic (Kaggle credentials needed)
+bash scripts/download_benchmark.sh        # SAML-D, PaySim, Ethereum phishing, Tide, TransXion
+bash scripts/run.sh scripts/prepare_benchmark.py
 ```
 
-Large IBM splits (17 GB per file) and Elliptic2 (26 GB) are intentionally not downloaded.
+The paired Tide test (Section V of the paper, Table II, Fig. 1) needs the public Tide generator in `~/ext/Tide` with
+its own virtualenv `~/venvs/tide`:
 
-## Data notes
+```bash
+bash scripts/v4/tide_fresh.sh all                          # stage 3: seed 201, normal and slowed streams
+bash scripts/v4/stage4_run.sh all                          # stage 4: seeds 202-204; generate, seal labels, run
+bash scripts/run.sh scripts/v4/stage4_pairs.py             # pairing check, no labels read
+bash scripts/run.sh scripts/v4/stage4_eval.py              # stage 4 evaluation (reads the sealed labels)
+bash scripts/run.sh scripts/v4/stage4_eval.py --reanalysis # the same statistics on stage 3
+bash scripts/run.sh scripts/v4/stage4_paired.py            # sensitivity: paired bootstrap, candidate diagnostic
+bash scripts/run.sh scripts/v4/stage4_ties.py              # sensitivity: grouped ties
+```
 
-- IBM AMLworld HI-Small: 5.08M transactions, 515k accounts, 17.7 days, 0.102% laundering.
-- Days 0-9 contain >99.9% of transactions; days 10-17 are a generator tail where ~60% of the
-  few remaining transactions are laundering. Any evaluation must account for this artifact
-  (we evaluate on the active period and report the tail separately).
-- 38% of HI-Small laundering transactions are not attributed to a typology in the patterns file;
-  label-level metrics use all labels, typology-level analysis uses attributed ones.
-- Amounts are converted to USD with exchange rates estimated from cross-currency transactions.
+The slowed streams multiply the bounds of the generator's four laundering delay ranges by six (see
+`scripts/v4/stage4_run.sh`). One run of the detector at 48 h took 15-20 minutes per Tide stream on the laptop.
+
+The tables and the figure of the paper are generated from the summaries in `results/` and `docs/`, so no number is
+copied by hand:
+
+```bash
+bash scripts/run.sh paper/make_tables.py && bash scripts/run.sh paper/make_figures.py
+cd paper && pdflatex main.tex && pdflatex main.tex
+```
+
+Unit tests: `bash scripts/run.sh -m pytest`.
+
+## Data
+
+No data are included. IBM AMLworld, SAML-D, PaySim, TransXion and the Ethereum phishing network are downloaded from
+their public sources by the scripts above; Tide and AMLGentex are generated with their public generators. Each dataset
+keeps its own license.
