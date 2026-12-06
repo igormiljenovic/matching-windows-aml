@@ -71,7 +71,7 @@ def results_table() -> None:
         else:
             base = f"{span(L('midas'))} (M$^\\dagger$)"
         p = lambda m: f"{min(P(m)):.2f}" if min(P(m)) == max(P(m)) else f"{min(P(m)):.2f}--{max(P(m)):.2f}"  # noqa: E731
-        lines.append(" & ".join([name, chance, span(L("v2")), span(L("w288")), span(L("v3")), mix, d, p("v2"), p("mix"), base]) + r" \\")
+        lines.append(" & ".join([name, chance, span(L("v2")), span(L("w288")), mix, d, p("v2"), p("mix"), base]) + r" \\")
     out = Path(__file__).with_name("table_results.tex")
     out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(lines))
@@ -89,8 +89,8 @@ def pp(x: float) -> str:
 
 
 def pp_ci(lo: float, hi: float) -> str:
-    s = rf"\ci{{{pp(lo)}}}{{{pp(hi)}}}"
-    return rf"\textbf{{{s}}}" if lo > 0 or hi < 0 else s
+    # every interval of C excludes zero, which the caption states, so no bold marking
+    return rf"\ci{{{pp(lo)}}}{{{pp(hi)}}}"
 
 
 def tide_table() -> None:
