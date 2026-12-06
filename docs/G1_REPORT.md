@@ -1,84 +1,84 @@
-# Izvještaj za kapiju G1 (3.11.2026.)
+# Report for gate G1 (2026-11-03)
 
-Interni dokument. Svi rezultati su eksploratorni. Detalji i pravila su u `docs/PLAN_v4.md`.
+Internal working document. All results are exploratory. Details and rules are in `docs/PLAN_v4.md`.
 
-## Ukratko
+## Summary
 
-- **Slučajevi nisu uspjeli.** Kriterij (b) pada na sva 4 IBM skupa, pa se v4 u tom obliku gasi po pravilu napisanom prije rezultata.
-- **Glavni nalaz je tempo.** v2 je jak kad pokušaji pranja traju kratko. Kad traju 6 puta duže, lift pada 2–5 puta.
-- **Rez na blokove nije glavni uzrok.** Na istim redovima daje razliku od 1,27–1,52 puta.
-- **ETH-Cryptopia nije upotrebljiv kao test.** Lista adresa ne govori ko je prao novac u testnom periodu.
+- **Cases did not succeed.** Criterion (b) fails on all 4 IBM datasets, so v4 in this form is shut down under the rule written before the results.
+- **The main finding is tempo.** v2 is strong when laundering attempts are short. When they last 6 times longer, lift drops 2–5 times.
+- **The cut into blocks is not the main cause.** On the same rows it makes a difference of 1.27–1.52 times.
+- **ETH-Cryptopia is not usable as a test.** The address list does not say who laundered money in the test period.
 
-## Šta sada znamo o padu s Medium na Large
+## What we now know about the drop from Medium to Large
 
-Lift = koliko je puta AUPRC iznad nasumičnog rangiranja.
+Lift = how many times AUPRC is above random ranking.
 
-| Mjerenje | HI | LI |
+| Measurement | HI | LI |
 |---|---|---|
-| Medium, test | 91,7 | 62,6 |
-| Medium usporen 6 puta, test | 33,3 (D = 2,76, djelimičan uzrok) | 13,9 (D = 4,50, jak uzrok) |
-| Large cijeli, test | 22,0 | 8,8 |
-| Large cijeli ubrzan 6 puta, test | 58,2 | nije rađeno |
-| Large cijeli, validacija, obično / ubrzano | 25,0 / 77,5 (Medium: 87,6) | 13,6 / nije rađeno |
-| Large segmenti s5 i s6, test | 13,6 | 8,0 |
-| Isti redovi s5 i s6, cijeli split | 20,7 (1,52 puta) | 10,2 (1,27 puta) |
+| Medium, test | 91.7 | 62.6 |
+| Medium slowed 6 times, test | 33.3 (D = 2.76, partial cause) | 13.9 (D = 4.50, strong cause) |
+| Large full, test | 22.0 | 8.8 |
+| Large full sped up 6 times, test | 58.2 | not done |
+| Large full, validation, plain / sped up | 25.0 / 77.5 (Medium: 87.6) | 13.6 / not done |
+| Large segments s5 and s6, test | 13.6 | 8.0 |
+| Same rows s5 and s6, full split | 20.7 (1.52 times) | 10.2 (1.27 times) |
 
-**Čitanje:**
-- Tempo djeluje u oba smjera. Isti detektor na istom saobraćaju mijenja lift 2,6–3,1 puta samo promjenom brzine pokušaja na HI.
-- Na validaciji ubrzani HI-Large skoro dostiže Medium, iako ima 6 puta više redova, pa veličina skupa nije potrebna kao objašnjenje. Na testu dostiže 58 od 92. Vjerovatan razlog je što tu samo 44% pozitivnih pripada pokušajima, ali to objašnjenje je napisano poslije gledanja rezultata.
-- Za LI imamo samo usporavanje, jer je ubrzan samo HI-Large.
-- v3 nije otporniji na tempo od v2 (D = 2,75 i 3,67).
+**Reading:**
+- Tempo acts in both directions. The same detector on the same traffic changes lift 2.6–3.1 times just by changing the speed of the attempts on HI.
+- On validation, the sped-up HI-Large almost reaches Medium, even though it has 6 times more rows, so dataset size is not needed as an explanation. On test it reaches 58 of 92. A likely reason is that there only 44% of positives belong to attempts, but that explanation was written after looking at the results.
+- For LI we only have slowing down, because only HI-Large was sped up.
+- v3 is not more robust to tempo than v2 (D = 2.75 and 3.67).
 
-**Ograda:** pravilo za ubrzanje ("približi se liftu 92") nema brojčani prag, pa je ovo moje čitanje, a ne automatska presuda. Uslov da f = 6 liči na Large nije sasvim ispunjen (2,73 tx po pokušaju prema oko 1,9).
+**Caveat:** the rule for speeding up ("approaches lift 92") has no numerical threshold, so this is my reading, not an automatic verdict. The condition that f = 6 resembles Large is not fully met (2.73 tx per attempt versus about 1.9).
 
-## Kapija G1
+## Gate G1
 
-| Kriterij | HI-Small | LI-Small | HI-Medium | LI-Medium | Presuda |
+| Criterion | HI-Small | LI-Small | HI-Medium | LI-Medium | Verdict |
 |---|---|---|---|---|---|
-| a. Najveća komponenta ≤ 10% | 0,92% | 0,50% | 1,83% | 0,16% | Prolazi |
-| b. Koncentracija ≥ 2 | 1,05 | 0,97 | 1,24 | 1,09 | **Ne prolazi** |
-| c. AUPRC slučajeva prema najboljem od v2, v3 | 0,053 / 0,108 | 0,008 / 0,024 | 0,049 / 0,116 | 0,004 / 0,033 | Ne prolazi |
-| d. Pokušaji u prvih 100 slučajeva, prema najboljem od v2, v3 | 48 / 91 | 15 / 31 | 282 / 522 | 8 / 60 | Ne prolazi |
+| a. Largest component ≤ 10% | 0.92% | 0.50% | 1.83% | 0.16% | Passes |
+| b. Concentration ≥ 2 | 1.05 | 0.97 | 1.24 | 1.09 | **Fails** |
+| c. AUPRC of cases versus the best of v2, v3 | 0.053 / 0.108 | 0.008 / 0.024 | 0.049 / 0.116 | 0.004 / 0.033 | Fails |
+| d. Attempts in the first 100 cases, versus the best of v2, v3 | 48 / 91 | 15 / 31 | 282 / 522 | 8 / 60 | Fails |
 
-Padaju i (e) spori tempo i (f) šteta van IBM-a. Pragovi nisu mijenjani.
+(e) slow tempo and (f) harm outside IBM also fail. Thresholds were not changed.
 
-**Zašto ne rade:** kandidati koji se povežu preko računa nisu češće pranje od ostalih kandidata (odnos oko 1). Povezivanje ne donosi novu informaciju.
+**Why they do not work:** candidates that link through an account are not laundering more often than other candidates (ratio about 1). Linking brings no new information.
 
-## Ostale provjere
+## Other checks
 
-- **Regresija:** v2 se reproducira. Razlike AUPRC-a su najviše 0,34% na svih 8 skupova.
-- **Seedovi (E4):** najveća promjena AUPRC-a je 6,6% (TransXion), ostalo do 2,1%. Prag je 10%, pa v2 prolazi.
-- **Transakcije van pokušaja (E8):** dodiruju račune pokušaja u najviše 1,7% slučajeva, a čine 35–38% pozitivnih na HI i 70–77% na LI. Varijanta "Proširenje" otpada.
-- **Kalibracija na cijelom Large:** udio p ≤ 0,001 je dobar (0,094% i 0,100%). Alarmi prolaze na HI-Large (30, od toga 26 tačnih), a ne prolaze na LI-Large (18, od toga 5 tačnih).
+- **Regression:** v2 reproduces. AUPRC differences are at most 0.34% on all 8 datasets.
+- **Seeds (E4):** the largest AUPRC change is 6.6% (TransXion), the rest up to 2.1%. The threshold is 10%, so v2 passes.
+- **Transactions outside attempts (E8):** they touch attempt accounts in at most 1.7% of cases, yet make up 35–38% of positives on HI and 70–77% on LI. The "Expansion" variant is dropped.
+- **Calibration on the full Large:** the share of p ≤ 0.001 is good (0.094% and 0.100%). Alarms pass on HI-Large (30, of which 26 correct), and fail on LI-Large (18, of which 5 correct).
 
-## ETH-Cryptopia (samo brojanje, bez detektora)
+## ETH-Cryptopia (counting only, no detector)
 
-- Jedan novčanik nosi 93,8% redova koji diraju labele: 75.689 pošiljalaca za tri dana, sve proslijeđeno u 8 redova. To izgleda kao sama krađa.
-- Bez njega aktivnost je ista prije i poslije hakovanja: oko 49 i 54 reda dnevno.
-- Aktivno je samo 8,4% adresa, a od dana hakovanja 4,1%. Skoro polovina tih adresa bila je aktivna i prije hakovanja.
-- Novčanik druge krađe (1.675,89 ETH od 17.275 pošiljalaca, slaže se s izvještajima) nije na listi.
-- Aktivnost se proteže od 2017. do 2020, s vrhom skoro godinu dana poslije hakovanja. Repozitorij ne objašnjava kako je lista napravljena.
+- One wallet carries 93.8% of the rows that touch labels: 75,689 senders over three days, all forwarded in 8 rows. This looks like the theft itself.
+- Without it, activity is the same before and after the hack: about 49 and 54 rows per day.
+- Only 8.4% of addresses are active, and 4.1% from the day of the hack onward. Almost half of those addresses were also active before the hack.
+- The wallet of the second theft (1,675.89 ETH from 17,275 senders, consistent with reports) is not on the list.
+- Activity spans from 2017 to 2020, with a peak almost a year after the hack. The repository does not explain how the list was made.
 
-**Preporuka:** skup ne ulazi među porodice. Tada prema dodatku A plana v4 mora proći na obje preostale porodice (Tide i AMLGentex), a rad izričito kaže da testa na stvarnom pranju nema.
+**Recommendation:** the dataset does not enter the families. Then, under appendix A of plan v4, it must pass on both remaining families (Tide and AMLGentex), and the paper explicitly states that there is no test on real laundering.
 
-## Šta dalje
+## What next
 
-**Sigurna verzija rada ide u svakom slučaju** i ne zavisi od ove odluke: replikacija, tempo, curenje u AMLGentex adapteru, kalibracija, ograničenja.
+**The safe version of the paper goes ahead in any case** and does not depend on this decision: replication, tempo, leakage in the AMLGentex adapter, calibration, limitations.
 
-**Pitanje je postoji li drugi oblik v4.** Dva kandidata, oba nove hipoteze poslije viđenih rezultata:
+**The question is whether another form of v4 exists.** Two candidates, both new hypotheses after seen results:
 
-1. **Duži prozor (E11).** v2 traži ranije transakcije samo 48 h unazad, a na Large pokušaji traju 6 puta duže. Jedan parametar, bez novog koda i nove kalibracije.
-2. **Rang-fuzija kanala (E10).** Prosječni relativni AUPRC 0,733 prema 0,523 za v2. AUPRC je bolji na 4 od 8 skupova (SAML-D 3,6 puta, TransXion 2,3 puta), a R@1% na 6 od 8. Ali na HI-Medium i LI-Medium gubi 17% i 22%, a vrh liste slabi (P@100 0,75 prema 0,98). Treba joj i nova kalibracija.
+1. **Longer window (E11).** v2 looks for earlier transactions only 48 h back, and on Large the attempts last 6 times longer. One parameter, no new code and no new calibration.
+2. **Rank fusion of channels (E10).** Mean relative AUPRC 0.733 versus 0.523 for v2. AUPRC is better on 4 of 8 datasets (SAML-D 3.6 times, TransXion 2.3 times), and R@1% on 6 of 8. But on HI-Medium and LI-Medium it loses 17% and 22%, and the top of the list weakens (P@100 0.75 versus 0.98). It also needs a new calibration.
 
-**Dopuna, pilot za duži prozor (3.11., validacija, AUPRC, samo mali IBM skupovi):**
+**Addendum, pilot for the longer window (2026-11-03, validation, AUPRC, small IBM datasets only):**
 
-| Skup | 48 h | 96 h | 288 h |
+| Dataset | 48 h | 96 h | 288 h |
 |---|---|---|---|
-| HI-Small usporen | 0,048 | 0,076 | 0,088 |
-| LI-Small usporen | 0,007 | 0,019 | 0,021 |
-| HI-Small | 0,108 | 0,144 | 0,130 |
-| LI-Small | 0,024 | 0,047 | 0,039 |
+| HI-Small slowed | 0.048 | 0.076 | 0.088 |
+| LI-Small slowed | 0.007 | 0.019 | 0.021 |
+| HI-Small | 0.108 | 0.144 | 0.130 |
+| LI-Small | 0.024 | 0.047 | 0.039 |
 
-Oba prozora prolaze pravilo pilota. Najbolji prozor raste s trajanjem pokušaja. Rang-fuzija na usporenim skupovima skoro ne mijenja AUPRC. Cijena dužeg prozora je kašnjenje alarma, do 4 odnosno 12 dana.
+Both windows pass the pilot rule. The best window grows with the duration of the attempts. Rank fusion on the slowed datasets barely changes AUPRC. The cost of a longer window is alarm delay, up to 4 and 12 days respectively.
 
-**Preporuka:** jedna validaciona runda, pa odluka po kapiji N1–N4 iz odjeljka 7 plana, koja je upisana prije tih rezultata. Ako ne prođe, ostajemo na sigurnoj verziji. Ako prođe, slijede zamrzavanje do 24.11. i svježi test. Moja gruba procjena, ne mjerenje: jasan uspjeh na obje porodice ima oko 15–25%, jer na AMLGentexu treba pobijediti i MIDAS-R. Djelimičan rezultat, npr. samo na Tide, vjerovatniji je.
+**Recommendation:** one validation round, then a decision by gate N1–N4 from section 7 of the plan, which was written down before those results. If it fails, we stay with the safe version. If it passes, freezing by 2026-11-24 and a fresh test follow. My rough estimate, not a measurement: a clear success on both families has about 15–25%, because on AMLGentex MIDAS-R must also be beaten. A partial result, e.g. only on Tide, is more likely.

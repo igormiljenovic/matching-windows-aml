@@ -1,0 +1,79 @@
+original	published	date	subject
+c6e998e	b773aa4	2026-10-20	Project skeleton, WSL environment, IBM AMLworld data preparation
+31c983c	1111c78	2026-10-20	Fix ignore rules hiding src/nna/data; enforce LF line endings
+2cb1f46	1cd7b84	2026-10-20	Evaluation protocol, MIDAS/MIDAS-R baseline, local flow-conservation test
+9fc5916	b2f8bc7	2026-10-20	Nested null model, structure tests, ensemble calibration, FlowScope baseline
+84678e8	15b647b	2026-10-20	Fisher combination with conformal calibration, leave-one-out ablation, run-all and summary
+b52fe18	6bbae02	2026-10-20	Pre-register success criteria K1-K7 and stopping rule
+094ff98	3482304	2026-10-20	Pre-registration change log: development vs held-out datasets; dataset registry and adapte
+e3d6b46	32c38d5	2026-10-20	Omnibus combiner, held-out label guard, per-account amount null option, cluster bootstrap,
+0b4f163	23294ec	2026-10-20	Streaming conversion for 30M+ row IBM splits (verified identical on HI-Small); robust down
+383c8ed	b62a438	2026-10-20	POT tail for conformal p-values, numeric guards, sensitivity args, dev robustness study
+bdd08cf	f07fab2	2026-10-21	Freeze configuration frozen-v1 (Fisher, ensemble calibration R=20); final benchmark script
+4ae305c	bb7d239	2026-10-21	Pre-registration: frozen-v1 outcome, SAML-D/Tide become seen, start single repair iteratio
+7753ef8	8eef015	2026-10-21	Freeze frozen-v2 (double calibration, Fisher over cons/chain/s_choice) by pre-registered r
+564f397	0705a98	2026-10-22	Memory-efficient simulator (Fenwick sampling, open-addressing pair set) and int32 ring buf
+6d9cf01	e2f87b1	2026-10-23	Final frozen-v2 report without ETH-Phishing; streaming bootstrap
+c4a84d8	d866803	2026-10-23	Option to skip the fan components to save memory on the largest graph (not used by frozen-
+d2f12f7	5555959	2026-10-23	Final frozen-v2 benchmark report (all datasets incl. ETH-Phishing)
+ee2e0fc	91760de	2026-10-23	Add INFOTEH 2027 paper draft (IEEE conference LaTeX) with figure and table scripts
+db5abd7	93acbab	2026-10-23	Paper: TU Wien affiliation, repository available on request
+4b6425b	c6e7901	2026-10-29	Paper revision after reviewer feedback: chance level and lift, all baselines, criteria gro
+a6d2c2d	2a1a9e6	2026-10-30	Paper revision after review: post-hoc analyses, typology table, corrected claims
+64e931b	a768865	2026-10-30	Freeze v3: structural comparison with the nested null ensemble, evaluation pipeline
+3bc7028	1e0ffaf	2026-11-02	Add the working plan to the INFOTEH deadline; record the status of the later studies
+3bc7028	6ddb89d	2026-11-02	Record the frozen v3 evaluation: results, deviations, exploratory diagnostics, server scri
+3bc7028	ea51065	2026-11-02	E0: optional validation scores in exp_ensemble, rerun and regression check
+5e41b57	1e0ffaf	2026-11-02	Add the working plan to the INFOTEH deadline; record the status of the later studies
+5e41b57	6ddb89d	2026-11-02	Record the frozen v3 evaluation: results, deviations, exploratory diagnostics, server scri
+5e41b57	ea51065	2026-11-02	E0: optional validation scores in exp_ensemble, rerun and regression check
+b104aa3	1e0ffaf	2026-11-02	Add the working plan to the INFOTEH deadline; record the status of the later studies
+b104aa3	6ddb89d	2026-11-02	Record the frozen v3 evaluation: results, deviations, exploratory diagnostics, server scri
+b104aa3	ea51065	2026-11-02	E0: optional validation scores in exp_ensemble, rerun and regression check
+85fdb1f	bef8f92	2026-11-02	E1, E2, E5 tooling: order within AMLGentex steps, tempo intervention, cases prototype
+adabe2c	9b1bd05	2026-11-02	E1 audit of AMLGentex; sealed adapters for the new datasets of v4
+c76a10d	f40d952	2026-11-02	Round 1 on the server: whole Large splits, cross-machine rerun, activity of the Ethereum l
+666eb7d	93aa139	2026-11-02	Cases: Berk-Jones statistic as an alternative, added before any result of the prototype
+9f6f7d0	415c7cc	2026-11-02	Paper: header, first-page style and Letter format of the INFOTEH template; E4 seed study s
+e0dbcf0	233dd94	2026-11-02	Plan: status of round 1 and the order of the safe paper version
+824ae1f	65077d6	2026-11-02	E9: v2 reproduces across machines; p_struct of v3 does not reproduce even on one machine
+0509894	702b63c	2026-11-02	E5 and E10: cases give no concentration on IBM validation periods; rank fusion of channels
+c67a9b2	ad38035	2026-11-02	Move the Medium part of F2 and E4 to the server; report for gate G1
+0020583	eb60512	2026-11-03	E3 by the rule: the cut is not an important cause; E6: the Ethereum labels need a closer l
+fbe3867	278b164	2026-11-03	G1: the cases do not pass; tempo is the largest cause found; Ethereum labels do not fit a 
+7448553	421c66c	2026-11-03	Report for gate G1 in plain language
+8f08519	65cf096	2026-11-03	Round 2 of v4 development: longer windows and rank fusion on all families, gate N1-N4
+43b3ad7	b8845a8	2026-11-03	exp_nested: no typology table when no score for it was computed
+2e50940	4533adf	2026-11-03	E11 pilot: both windows pass, 96 h is better at the normal tempo and 288 h at the slow one
+030b36e	3180a10	2026-11-04	Server lane of AMLGentex: set the seed before the names that use it
+0f59b81	dd01121	2026-11-04	Safe version of the paper: replication on new data, corrected claims, 6 pages
+a3bbe4a	2b6dd67	2026-11-04	Tide in the window sentence: longer windows lose there, interim gate recorded
+d76c6a8	ad76bc1	2026-11-04	Gate N1-N4 read on all six families: it fails, outcome D, no v4 freeze
+00692fe	7ae0d64	2026-11-04	Plan: server cleaned after the checksums of the results matched
+c741494	fbfeb51	2026-11-04	Pre-registration of a fresh Tide test: the window should follow the speed of laundering
+bcacc20	c0a3322	2026-11-04	Fresh Tide script: set the name before the variables that use it
+c47e555	8e1ad99	2026-11-04	Fresh Tide test: also report the longer window fused with the 48 h extension
+047fa36	d3e9ee8	2026-11-04	Fix one mix before its test scores are read, and round 3 on the server
+d04ac23	4ad0289	2026-11-04	Server setup of Tide: the packages its requirements leave out, and a check that really imp
+4064665	bcb7f79	2026-11-08	Round 3 moves to the laptop: the server became unreachable before any fresh label was read
+9996f2b	6ba8245	2026-11-09	The mix on the remaining datasets, on the laptop: controls and AMLGentex 100k
+4ea88c9	56fccb5	2026-11-09	Evaluate the mix on the control datasets, test period only
+3af99da	2c502ad	2026-11-10	Deviation log: reopening for the speed hypothesis, the server loss, rounds 3 and 4 on the 
+8b5c6fd	5beca93	2026-11-10	Paper rewritten around the fused ranking: the effect of laundering speed
+002120e	d3739a9	2026-11-10	Paper: criteria split into detection outcomes and engineering/process rules; baselines' or
+fbb01cb	e1537c8	2026-11-10	Paper: corrections after the anonymous review (step 1)
+b67fcc9	c42bfba	2026-11-10	Stage 4 prepared (draft protocol, not yet fixed): matching baseline, pairing check, runs, 
+f13d86d	691aebc	2026-11-10	Stage 4 protocol fixed: approved by the author, before any stage-4 data exist
+13cc264	ec185fb	2026-11-10	Stage 4: raw generator output on the WSL disk (Windows disk nearly full); recorded as a de
+cdc3d19	cfd017d	2026-11-10	Stage 4: raw CSVs compressed after sealing (disk space); recorded as a deviation before an
+7b3616d	05dadd7	2026-11-11	Paper: rebuilt around the paired Tide test (stages 3 and 4); new title, Table II and Fig. 
+d87310d	5e6dce8	2026-11-11	Stage 4: paired-bootstrap sensitivity analysis and candidate diagnostic recorded as a devi
+bcd78cc	5fc3126	2026-11-11	Stage 4: paired-bootstrap sensitivity analysis and candidate diagnostic (tested with --dry
+727db52	1fb0d9e	2026-11-11	Paper: second review addressed; paired-bootstrap sensitivity and candidate diagnostic in S
+c3e46a0	8a40bc0	2026-11-11	Stage 4: tie-rule sensitivity analysis (grouped ties in AP) recorded as a deviation before
+88ae9db	ce5676e	2026-11-11	Paper: third review, text edits (paired-bootstrap sentence with replicates and correlation
+da3ba08	86b06b4	2026-11-12	Paper: tie-rule sensitivity (grouped ties) in Section V; AP tie handling stated in Section
+ab4116d	47f1506	2026-11-12	Paper: final review (tie-breaking sentence for AP and P@100, tie sensitivity wording, plai
+9114ba9	b34c553	2026-11-12	Stage 5: feasibility plan for a multi-window detector (methods and decision rule fixed bef
+3b3f466	2a6c2bc	2026-11-12	Stage 5 feasibility: NO-GO by the pre-written rule (multi-window scan fails on both seen T
+4f96e1d	ceefa8a	2026-11-12	Paper: one Discussion sentence on the exploratory multi-window check (combining calibrated
