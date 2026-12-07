@@ -84,4 +84,27 @@ windows, not which method is best.
 
 ## Deviations
 
-None yet. Any change after this commit is recorded here with its time and whether any stage-6 label had been read.
+None. Any change after this commit is recorded here with its time and whether any stage-6 label had been read.
+
+## Results (labels read once, 2026-12-07, `scripts/v6/stage6_eval.py`, `results/v6/report.json`)
+
+All twelve streams were generated, sealed and scored without failure; the evaluation ran once.
+
+| Pair | C FaSTMAN, pp [95% CI] | Δ normal / slowed | C MonLAD-W, pp [95% CI] |
+|---|---|---|---|
+| HI-s401 | +0.07 [+0.03, +0.13] | −0.08 / −0.01 | +0.00 [−0.01, +0.02] |
+| LI-s401 | +0.02 [−0.00, +0.05] | −0.03 / −0.01 | +0.00 [−0.01, +0.01] |
+| HI-s402 | +0.04 [+0.01, +0.08] | −0.04 / −0.00 | −0.00 [−0.02, +0.02] |
+| LI-s402 | +0.00 [−0.02, +0.02] | −0.03 / −0.02 | +0.00 [−0.01, +0.02] |
+| HI-s403 | +0.01 [−0.02, +0.05] | −0.03 / −0.01 | +0.00 [−0.01, +0.01] |
+| LI-s403 | +0.01 [−0.03, +0.11] | −0.02 / −0.01 | +0.00 [−0.01, +0.02] |
+
+- **H1 (FaSTMAN): not supported.** C is positive in all six pairs but its interval excludes zero in two (HI-s401,
+  HI-s402). Δ is negative on every arm: the 48 h window is ahead under normal delays and the gap shrinks after slowing,
+  but the order never reverses. The effect is a few hundredths of a percentage point, against tenths to whole points
+  for the detector and plain matching in stage 4.
+- **H2 (MonLAD-W): absent.** Every interval includes zero; the window hardly changes the ranking.
+- Descriptive: both methods rank close to chance on Tide (lift 0.84-1.31 for FaSTMAN, 1.28-1.74 for MonLAD-W, against
+  roughly 1.5-30 for the detector in stage 4), so they say little about the delay mechanism either way. The window
+  sensitivity of stages 3-4 is a property of methods that match an outflow to earlier inflows by amount and time and
+  that rank laundering well enough for the order of two windows to matter.

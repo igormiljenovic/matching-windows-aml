@@ -1,0 +1,13 @@
+{
+ "delta": 44.33,
+ "w48": {
+  "events": 573599.0,
+  "accounts_with_event": 23939.0,
+  "seconds": 0.6536280939981225
+ },
+ "w288": {
+  "events": 573599.0,
+  "accounts_with_event": 23939.0,
+  "seconds": 0.3752848200019798
+ }
+}
