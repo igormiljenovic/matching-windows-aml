@@ -34,7 +34,7 @@ scripts/          stage 1 entry points (scripts/), stage 2 (scripts/v3/), develo
                   stage 5 feasibility check (scripts/v5/), stage 6 comparison methods (scripts/v6/); server/ folders hold the scripts used on a rented server
 docs/             protocols, deviation logs, reports and the working plan (see below)
 results/          summaries of the results the paper reports (JSON); raw scores are not included
-paper/            LaTeX source of the paper; its tables and figure are generated from results/ and docs/
+paper/            scripts that generate the paper's tables and figure from results/ and docs/, and their output
 pilot/            early structural pilot on development data
 tests/            unit tests (pytest)
 ```
@@ -49,20 +49,21 @@ new data stayed sealed until the stage's evaluation. The commit history is the r
 | 1. Benchmark of the frozen detector | `docs/PREREGISTRATION.md` | commit `6bbae02` (2026-10-20); tags `frozen-v1`, `frozen-v2` | `docs/final_report_v2.md`, `docs/final_criteria_v2.json` |
 | 2. Extended detector on new data | `docs/PREREGISTRATION.md` (v3 part) | tag `frozen-v3` (2026-10-30) | `docs/V3_EVALUATION.md` |
 | Exploratory development | `docs/PLAN_v4.md` | 2026-11-02 | `docs/G1_REPORT.md`, `docs/N_GATE_REPORT.md` |
-| 3. Fresh Tide data: window and speed | `docs/PREREGISTRATION_TIDE.md` | commit `6b011e5` (2026-11-04) | `results/v4/tide_fresh/report.json` |
-| 4. Replication on three new seeds | `docs/PREREGISTRATION_STAGE4.md` | commit `d1047bf` (2026-11-10) | `results/v4/stage4/` |
-| 5. Feasibility of a multi-window detector | `docs/STAGE5_FEASIBILITY.md` | commit `ad50024` (2026-11-12) | NO-GO, recorded in the same file |
-| 6. Other window-based methods (FaSTMAN-style, MonLAD-W) | `docs/PREREGISTRATION_STAGE6.md` | commit `c7dc195` (2026-12-06) | results in the same file, `results/v6/` |
+| 3. Fresh Tide data: window and speed | `docs/PREREGISTRATION_TIDE.md` | commit `6c53232` (2026-11-04) | `results/v4/tide_fresh/report.json` |
+| 4. Replication on three new seeds | `docs/PREREGISTRATION_STAGE4.md` | commit `ef820f3` (2026-11-10) | `results/v4/stage4/` |
+| 5. Feasibility of a multi-window detector | `docs/STAGE5_FEASIBILITY.md` | commit `bcc481a` (2026-11-12) | NO-GO, recorded in the same file |
+| 6. Other window-based methods (FaSTMAN-style, MonLAD-W) | `docs/PREREGISTRATION_STAGE6.md` | commit `9fd5146` (2026-12-06) | results in the same file, `results/v6/` |
 
 Deviations from a protocol are logged in the protocol file itself (and in appendix B of the plan), with the time they
-were recorded relative to reading any label. Tag `paper2` marks the version of the paper written after stage 4.
+were recorded relative to reading any label. Tag `paper2` marks the state of the repository when the paper was rewritten after stage 4.
 
 Before publication the history was cleaned: local file paths and a personal name were masked and commit-message
 trailers were removed. This changed every commit hash. Documents written during the work cite the original short
 hashes; `docs/commit_map.tsv` maps each original hash to the one in this repository. The two gate reports were
 written in Bosnian and are given in English translation, with the original text in the history. The working plan
 (`docs/PLAN_v4.md`) is published only in its final version, translated into English and edited (internal coordination
-notes removed); three commits that changed only the plan are therefore not part of this history.
+notes removed); three commits that changed only the plan are therefore not part of this history. The LaTeX source and PDF of the
+paper are not included yet; seven commits that changed only them are likewise left out.
 
 ## Reproducing the paper
 
@@ -99,7 +100,6 @@ copied by hand:
 
 ```bash
 bash scripts/run.sh paper/make_tables.py && bash scripts/run.sh paper/make_figures.py
-cd paper && pdflatex main.tex && pdflatex main.tex
 ```
 
 Unit tests: `bash scripts/run.sh -m pytest`.
