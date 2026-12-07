@@ -11,7 +11,9 @@ Tide generator, paired transaction streams were produced in which only the laund
 (three new generator seeds and two illicit ratios, under a protocol fixed before the data existed). A 48-hour window
 ranked laundering better under normal delays and a 288-hour window after slowing, in every pair, and plain amount
 matching showed the same reversal. A window much longer than the delays lost about 80% of the average precision, while
-even a window matched to slow laundering recovered only a small part of it.
+even a window matched to slow laundering recovered only a small part of it. Two window-based methods from the
+literature (a FaSTMAN-style flow ranking and MonLAD-W), tested the same way on three further seeds, ranked laundering
+close to chance and did not show the reversal.
 
 The repository also contains the detector used in the paper: amount matching within a window, chains of matched hops,
 and calibration against a nested null model of counterparty choice (`src/nna`).
@@ -25,10 +27,11 @@ src/nna/          the detector and its parts
   partition/      METIS regions
   models/         nested null model of counterparty choice and its simulator
   scoring/        pass-through (amount matching), chains, Fisher combination, calibration, structural tests
-  baselines/      MIDAS-R, FlowScope, amount-and-time matching
+  baselines/      MIDAS-R, FlowScope, amount-and-time matching, FaSTMAN-style flow ranking and MonLAD-W
+                  (reimplemented from the papers)
   eval/           periods, metrics, cluster bootstrap
 scripts/          stage 1 entry points (scripts/), stage 2 (scripts/v3/), development and stages 3-4 (scripts/v4/),
-                  stage 5 feasibility check (scripts/v5/); server/ folders hold the scripts used on a rented server
+                  stage 5 feasibility check (scripts/v5/), stage 6 comparison methods (scripts/v6/); server/ folders hold the scripts used on a rented server
 docs/             protocols, deviation logs, reports and the working plan (see below)
 results/          summaries of the results the paper reports (JSON); raw scores are not included
 paper/            LaTeX source of the paper; its tables and figure are generated from results/ and docs/
@@ -49,6 +52,7 @@ new data stayed sealed until the stage's evaluation. The commit history is the r
 | 3. Fresh Tide data: window and speed | `docs/PREREGISTRATION_TIDE.md` | commit `6b011e5` (2026-11-04) | `results/v4/tide_fresh/report.json` |
 | 4. Replication on three new seeds | `docs/PREREGISTRATION_STAGE4.md` | commit `d1047bf` (2026-11-10) | `results/v4/stage4/` |
 | 5. Feasibility of a multi-window detector | `docs/STAGE5_FEASIBILITY.md` | commit `ad50024` (2026-11-12) | NO-GO, recorded in the same file |
+| 6. Other window-based methods (FaSTMAN-style, MonLAD-W) | `docs/PREREGISTRATION_STAGE6.md` | commit `c7dc195` (2026-12-06) | results in the same file, `results/v6/` |
 
 Deviations from a protocol are logged in the protocol file itself (and in appendix B of the plan), with the time they
 were recorded relative to reading any label. Tag `paper2` marks the version of the paper written after stage 4.
@@ -82,10 +86,13 @@ bash scripts/run.sh scripts/v4/stage4_eval.py              # stage 4 evaluation 
 bash scripts/run.sh scripts/v4/stage4_eval.py --reanalysis # the same statistics on stage 3
 bash scripts/run.sh scripts/v4/stage4_paired.py            # sensitivity: paired bootstrap, candidate diagnostic
 bash scripts/run.sh scripts/v4/stage4_ties.py              # sensitivity: grouped ties
+bash scripts/v6/stage6_run.sh all                          # stage 6: seeds 401-403; generate, seal, FaSTMAN-style and MonLAD-W
+bash scripts/run.sh scripts/v6/stage6_eval.py              # stage 6 evaluation (reads the sealed labels)
 ```
 
 The slowed streams multiply the bounds of the generator's four laundering delay ranges by six (see
-`scripts/v4/stage4_run.sh`). One run of the detector at 48 h took 15-20 minutes per Tide stream on the laptop.
+`scripts/v4/stage4_run.sh`). One run of the detector at 48 h took 15-20 minutes per Tide stream on the laptop, and the FaSTMAN-style ranking
+about 35 minutes for both windows (peak memory 12 GB at 288 h).
 
 The tables and the figure of the paper are generated from the summaries in `results/` and `docs/`, so no number is
 copied by hand:
